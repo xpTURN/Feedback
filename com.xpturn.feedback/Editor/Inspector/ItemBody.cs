@@ -101,6 +101,15 @@ namespace xpTURN.Feedback.Editor
                     Fields.Add(field);
                     continue;
                 }
+                // a list of a class's entries — + adds a new entry with the class's own defaults, not a copy of the
+                // last
+                System.Type entry = EntryType(value, field, p);
+                if (entry != null)
+                {
+                    (ItemRules.Advanced(field) ? Advanced.contentContainer : this).Add(EntryList(p, ItemRules.Label(value, field) ?? p.displayName, entry));
+                    Fields.Add(field);
+                    continue;
+                }
                 var f = new PropertyField(p, ItemRules.Label(value, field));
                 f.BindProperty(p);
                 // a Parameter's kind and pick choose its other fields · a 2D force's kind
@@ -114,6 +123,46 @@ namespace xpTURN.Feedback.Editor
             }
             if (Advanced.childCount > 0)
                 Add(Advanced);
+        }
+
+        // the element type of a list whose entries are a class's own objects (not assets, not managed references)
+        static System.Type EntryType(FeedbackItem value, string field, SerializedProperty p)
+        {
+            if (!p.isArray || p.propertyType != SerializedPropertyType.Generic)
+                return null;
+            System.Reflection.FieldInfo list = PresetJsonKeys.Field(value, field);
+            if (list == null || list.IsDefined(typeof(UnityEngine.SerializeReference), false))
+                return null;
+            System.Type t = PresetJsonKeys.FieldType(value, field + ".Array.data[0]");
+            return t != null && t.IsClass && !t.IsAbstract && !typeof(UnityEngine.Object).IsAssignableFrom(t) && t.GetConstructor(System.Type.EmptyTypes) != null ? t : null;
+        }
+
+        // the list as the default list draws it — foldout · + / − · reordered · bordered · many chosen — without the
+        // size field, its + a new entry
+        static ListView EntryList(SerializedProperty p, string label, System.Type entry)
+        {
+            var list = new ListView
+            {
+                bindingPath = p.propertyPath,
+                headerTitle = label,
+                showFoldoutHeader = true,
+                showAddRemoveFooter = true,
+                showBoundCollectionSize = false,
+                showBorder = true,
+                selectionType = SelectionType.Multiple,
+                reorderable = true,
+                reorderMode = ListViewReorderMode.Animated,
+                virtualizationMethod = CollectionVirtualizationMethod.DynamicHeight,
+            };
+            list.onAdd = _ =>
+            {
+                p.serializedObject.Update();
+                p.arraySize++;
+                p.GetArrayElementAtIndex(p.arraySize - 1).boxedValue = System.Activator.CreateInstance(entry);
+                p.serializedObject.ApplyModifiedProperties();
+            };
+            list.BindProperty(p);
+            return list;
         }
 
         static AnimatorNameKind? AnimatorName(FeedbackItem value, string field)

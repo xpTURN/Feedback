@@ -71,7 +71,7 @@ reinstalled.
 ## Install
 
 - In the Package Manager, choose **+ > Add package from git URL…** and enter
-  `https://github.com/xpTURN/Feedback.git?path=/com.xpturn.feedback#v0.3.2`.
+  `https://github.com/xpTURN/Feedback.git?path=/com.xpturn.feedback#v0.4.0`.
 - Or choose **+ > Add package from disk…** and select `package.json` in the `com.xpturn.feedback` folder.
 - Or choose **+ > Add package from tarball…** and select the package's `.tgz`.
 - Or add it to `Packages/manifest.json` (a relative path starts from the `Packages` folder):
@@ -104,6 +104,8 @@ puts both back.
   own (a middleware event, a phone's vibration)
 - [Feedback reference](Documentation~/Feedbacks.md) — every feedback and the motions it takes
 - [Motion reference](Documentation~/Motions.md) — each motion's shape and parameters, and the eases
+- [Preset JSON](Documentation~/PresetJson.md) — a preset as JSON for a script or a coding assistant: building one,
+  writing one out, the keys
 - [Performance](Documentation~/Performance.md) — no allocation per play, against a coroutine per play, the cost by
   target
 
@@ -112,7 +114,8 @@ puts both back.
 The package carries a Claude Code skill, [`xpturn-feedback`](Skills~/skills/xpturn-feedback/SKILL.md). It sends the
 assistant to the documentation inside your project's copy of the package, so what it reads matches the version you
 installed, and it keeps to the changes that are safe in files: C# that plays a player or makes a feedback of your own,
-and a new player that links one of the presets. Items and their values stay yours to set in the editor.
+a new player that links one of the presets, and a new preset written as [JSON](Documentation~/PresetJson.md) for the
+editor to build. Tuning the values and previewing them stay yours in the editor.
 
 - **From the marketplace** — in Claude Code, run `/plugin marketplace add xpTURN/Feedback` and then
   `/plugin install xpturn-feedback@xpturn-feedback`. This is the repository's latest version; the two ways below use the

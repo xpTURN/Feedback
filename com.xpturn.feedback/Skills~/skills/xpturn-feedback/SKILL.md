@@ -5,7 +5,7 @@ license: Apache-2.0
 compatibility: Unity 6000.0 or later with com.xpturn.feedback installed.
 metadata:
   package: com.xpturn.feedback
-  version: "0.3.2"
+  version: "0.4.0"
 ---
 
 # xpTURN.Feedback
@@ -43,7 +43,8 @@ parameters.
 |---|---|---|---|
 | Choose an effect | Pick feedbacks or a preset and say why; check the packages they need | — | `Documentation~/Feedbacks.md` · `Documentation~/Motions.md#choosing-a-motion` · [the presets](references/authoring-files.md#the-presets) |
 | A player from a preset | Add a player that links the preset to an object in a scene or prefab file | Saves the scene first, opens it after | [Writing files](references/authoring-files.md) |
-| A player with items of its own | Write the steps: each item's Add menu path and its values — not the items in a file | Adds and tunes the items, previews them | `Documentation~/GettingStarted.md#the-add-menu` · `Documentation~/Feedbacks.md` · `Documentation~/Motions.md` |
+| A preset of its own — an effect no preset gives | Write the preset as JSON in a new file under `Assets/`, then have the editor build it | Builds it from the menu when you cannot, previews and tunes it | [Writing a preset as JSON](references/authoring-json.md) · `Documentation~/PresetJson.md` |
+| A player with items of its own | Write a preset as JSON, as above, and add a player that links it | Builds the preset, then **Unlink and Copy** when the items should be the player's own | [Writing a preset as JSON](references/authoring-json.md) · `Documentation~/Feedbacks.md` · `Documentation~/Motions.md` |
 | Play from code | C#: a `FeedbackPlayer` field and `FeedbackPlayer.Play` with `PlayArgs`, or `FeedbackPlayer.PlayAsync` to wait for the end | Drags the player into the field | `Documentation~/ScriptingAPI.md#playing` |
 | Play from a UnityEvent — a Button, a Toggle, a Slider, a Timeline Signal | Pick `FeedbackPlayer.PlayFromEvent`: the version without a value for a Button or a Signal, the `bool` version for a Toggle (a play running the other way turns around where it is), the `float` version for a Slider's value as the intensity | Wires the event in the inspector | `Documentation~/ScriptingAPI.md#feedbackplayer` |
 | Play on a UI pointer, selection or submit event | Say which events and actions to give a Feedback UI Trigger on the UI object | Adds it and fills its entries | `Documentation~/ScriptingAPI.md#feedbackuitrigger` |
@@ -58,7 +59,10 @@ parameters.
 ## Rules
 
 - Do not write or edit items in a scene, prefab or asset file — a player's or a preset's `m_Items` and its
-  `references:` block. They are saved in a form that is not the package's API; the person adds items in the inspector.
+  `references:` block. They are saved in a form that is not the package's API: write a preset as JSON instead
+  ([Writing a preset as JSON](references/authoring-json.md)).
+- In a preset's JSON, use only the paths, keys and values `Documentation~/PresetJson.md`, `Documentation~/Feedbacks.md`
+  and `Documentation~/Motions.md` give. The editor refuses the rest and writes nothing.
 - Add a player to a file only as a new component that links a preset, on an object that has no player. Do not set the
   Preset field of a player that already has items — it then plays the preset's list, and its own items no longer play —
   and do not offer a second player on that object: the person decides in the editor.
@@ -78,7 +82,8 @@ parameters.
 
 ## When you are done
 
-Say what you changed and what the person does next: the steps in the inspector, then a check. In the editor,
+Say what you changed and what the person does next: the steps in the inspector, then a check. For a preset from JSON,
+the import's lines — its errors, warnings and the validator's findings — are the check. In the editor,
 `Tools > xpTURN > Feedback > Validate Open Scenes` (and `Tools > xpTURN > Feedback > Validate Prefabs` for a prefab)
 lists the findings — ask for them when something looks wrong. [Checking the result](references/checking.md) says where
 the documentation explains them.

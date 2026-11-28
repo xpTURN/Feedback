@@ -14,6 +14,7 @@ using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using UnityEngine.UIElements;
 using xpTURN.Feedback.Editor;
+using xpTURN.Feedback.Tests.Extension;
 using Object = UnityEngine.Object;
 
 namespace xpTURN.Feedback.Tests.Editor
@@ -128,6 +129,159 @@ namespace xpTURN.Feedback.Tests.Editor
             yield return InspectorTesting.Wait(0.2);
             Assert.That(field.Rows.childCount, Is.EqualTo(3));
             Assert.That(m_Errors, Is.Empty);
+        }
+
+        // ---- an item's list of a class's entries — its + adds a new entry with the class's own defaults
+
+        static FeedbackItem New(string path) => ItemFactory.Create(FeedbackCatalog.All.First(l => l.Path == path));
+
+        static ListView ListOf(VisualElement body, string field) => body.Query<ListView>().ToList().FirstOrDefault(lv =>
+            (lv.bindingPath ?? "").EndsWith("." + field, StringComparison.Ordinal) || (lv.GetFirstAncestorOfType<PropertyField>()?.bindingPath ?? "").EndsWith("." + field, StringComparison.Ordinal));
+
+        static bool DefaultList(ListView lv) => lv.GetFirstAncestorOfType<PropertyField>() != null;
+
+        // the first row's body, open
+        IEnumerator Open(Object target, List<VisualElement> body)
+        {
+            InspectorElement inspector = InspectorTesting.Inspector(m_Window, target);
+            yield return InspectorTesting.Wait(0.2);
+            ItemElement row = InspectorTesting.Rows(inspector).First();
+            row.Header.Fold.value = true;
+            yield return InspectorTesting.Wait(0.3);
+            body.Add(row.Body);
+        }
+
+        static IEnumerator Plus(VisualElement body, string field)
+        {
+            Button add = ListOf(body, field)?.Q<Button>("unity-list-view__add-button");
+            Assert.That(add, Is.Not.Null, "the + of " + field);
+            Undo.IncrementCurrentGroup();
+            PreviewBarTesting.Submit(add);
+            yield return InspectorTesting.Wait(0.2);
+        }
+
+        // an empty chain's + — an entry that is active and waits; one undo
+        [UnityTest]
+        public IEnumerator IX19_AnEmptyChainsPlusAddsANewEntry()
+        {
+            FeedbackPlayer p = Player("Chain", New("Flow/Player Chain"));
+            var body = new List<VisualElement>();
+            yield return Open(p, body);
+            yield return Plus(body[0], "m_Entries");
+            ChainEntry e = ((PlayerChainItem)p.m_Items[0]).m_Entries.Single();
+            Assert.That((e.m_Active, e.m_Wait, e.m_Delay), Is.EqualTo((true, true, 0f)));
+            Undo.PerformUndo();
+            Assert.That(((PlayerChainItem)p.m_Items[0]).m_Entries, Is.Empty, "one undo");
+            Assert.That(m_Errors, Is.Empty);
+        }
+
+        // the random items' + — a weight of 1, an event
+        [UnityTest]
+        public IEnumerator IX19a_TheRandomsPlusAddsWeightOne()
+        {
+            FeedbackPlayer p = Player("Random", New("Flow/Random Player"));
+            var body = new List<VisualElement>();
+            yield return Open(p, body);
+            yield return Plus(body[0], "m_Entries");
+            Assert.That(((RandomPlayerItem)p.m_Items[0]).m_Entries.Single().m_Weight, Is.EqualTo(1f));
+            FeedbackPlayer q = Player("RandomEvents", New("Flow/Random Unity Event"));
+            var events = new List<VisualElement>();
+            yield return Open(q, events);
+            yield return Plus(events[0], "m_Entries");
+            WeightedUnityEvent w = ((RandomUnityEventItem)q.m_Items[0]).m_Entries.Single();
+            Assert.That(w.m_Weight, Is.EqualTo(1f));
+            Assert.That(w.m_Event, Is.Not.Null);
+            Assert.That(m_Errors, Is.Empty);
+        }
+
+        // + after an entry — a new entry, not a copy of the last
+        [UnityTest]
+        public IEnumerator IX19b_APlusAfterAnEntryIsANewEntry()
+        {
+            var chain = (PlayerChainItem)New("Flow/Player Chain");
+            chain.m_Entries.Add(new ChainEntry { m_Delay = 0.5f, m_Active = false, m_Wait = false });
+            FeedbackPlayer p = Player("ChainOne", chain);
+            var body = new List<VisualElement>();
+            yield return Open(p, body);
+            yield return Plus(body[0], "m_Entries");
+            List<ChainEntry> entries = ((PlayerChainItem)p.m_Items[0]).m_Entries;
+            Assert.That((entries[0].m_Delay, entries[0].m_Active, entries[0].m_Wait), Is.EqualTo((0.5f, false, false)), "the first as it was");
+            Assert.That((entries[1].m_Delay, entries[1].m_Active, entries[1].m_Wait), Is.EqualTo((0f, true, true)));
+        }
+
+        // a user's list of a class — the same, and no size field
+        [UnityTest]
+        public IEnumerator IX19c_AUsersListOfAClass()
+        {
+            FeedbackPlayer p = Player("UserList", New("Probe/List Kinds"));
+            var body = new List<VisualElement>();
+            yield return Open(p, body);
+            ListView entries = ListOf(body[0], "m_Entries");
+            Assert.That(entries.Q(className: "unity-list-view__size-field") ?? entries.Q("unity-list-view__size-field"), Is.Null, "no size field");
+            yield return Plus(body[0], "m_Entries");
+            ProbeListEntry e = ((ProbeListKinds)p.m_Items[0]).m_Entries.Single();
+            Assert.That((e.m_Weight, e.m_On), Is.EqualTo((1f, true)));
+        }
+
+        // the other lists are the default list — of numbers, choices, assets, players and a [SerializeReference] list,
+        // whose + adds null
+        [UnityTest]
+        public IEnumerator IX19d_OtherListsStayTheDefault()
+        {
+            FeedbackPlayer p = Player("Kinds", New("Probe/List Kinds"));
+            var body = new List<VisualElement>();
+            yield return Open(p, body);
+            foreach (string field in new[] { "m_Levels", "m_Kinds", "m_Materials" })
+                Assert.That(DefaultList(ListOf(body[0], field)), Is.True, field);
+            yield return Plus(body[0], "m_Levels");
+            Assert.That(((ProbeListKinds)p.m_Items[0]).m_Levels, Is.EqualTo(new[] { 0f }));
+            FeedbackPlayer control = Player("Control", New("Flow/Player Control"));
+            var players = new List<VisualElement>();
+            yield return Open(control, players);
+            Assert.That(DefaultList(ListOf(players[0], "m_Players")), Is.True, "players");
+            FeedbackPlayer managed = Player("ManagedList", New("Probe/Managed List"));
+            var shapes = new List<VisualElement>();
+            yield return Open(managed, shapes);
+            Assert.That(DefaultList(ListOf(shapes[0], "m_Shapes")), Is.True, "a [SerializeReference] list");
+            yield return Plus(shapes[0], "m_Shapes");
+            Assert.That(((ProbeManagedList)managed.m_Items[0]).m_Shapes, Is.EqualTo(new ProbeCircle[] { null }));
+        }
+
+        // the list field's tooltip — on its list
+        [UnityTest]
+        public IEnumerator IX19e_AListsTooltip()
+        {
+            FeedbackPlayer p = Player("Tip", New("Probe/Tip List"));
+            var body = new List<VisualElement>();
+            yield return Open(p, body);
+            ListView list = ListOf(body[0], "m_Tipped");
+            Assert.That(list.Query<VisualElement>().ToList().Any(e => e.tooltip == ProbeTipList.Tip), Is.True);
+        }
+
+        // a prefab instance's player — the + is an override, with the new entry's values
+        [UnityTest]
+        public IEnumerator IX19f_APrefabInstancesPlus()
+        {
+            const string path = "Assets/InspectorOtherTests.Chain.prefab";
+            FeedbackPlayer source = Player("ChainSource", New("Flow/Player Chain"));
+            GameObject prefab = PrefabUtility.SaveAsPrefabAsset(source.gameObject, path);
+            try
+            {
+                var instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+                FeedbackPlayer p = instance.GetComponent<FeedbackPlayer>();
+                var body = new List<VisualElement>();
+                yield return Open(p, body);
+                yield return Plus(body[0], "m_Entries");
+                ChainEntry e = ((PlayerChainItem)p.m_Items[0]).m_Entries.Single();
+                Assert.That((e.m_Active, e.m_Wait), Is.EqualTo((true, true)));
+                List<string> overrides = PrefabUtility.GetPropertyModifications(instance).Where(m => m.target is FeedbackPlayer).Select(m => m.propertyPath + "=" + m.value).ToList();
+                Assert.That(overrides.Any(o => o.EndsWith(".m_Entries.Array.size=1", StringComparison.Ordinal)), Is.True, string.Join("\n", overrides));
+                Assert.That(overrides.Any(o => o.EndsWith(".m_Entries.Array.data[0].m_Active=1", StringComparison.Ordinal)), Is.True, string.Join("\n", overrides));
+            }
+            finally
+            {
+                AssetDatabase.DeleteAsset(path);
+            }
         }
 
         // the driver — the bar, the item from the add menu's target items, its body; one undo

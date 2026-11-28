@@ -15,7 +15,8 @@ namespace xpTURN.Feedback.Tests.Editor.Docs
     // reference: (the [FeedbackTarget] types — static metadata only) · api: (a public type's members, described by its ///
     // comments) · rules: (the validator's rules) · motions: (the motions — their evaluators and the targets taking them) ·
     // samples: (the sample catalogs, the cards' READMEs and the samples' assemblies) · presets: (the package's presets and
-    // their items) · params: (a motion's saved parameters) · eases: (the ease types). A kind not in the table throws; every
+    // their items) · params: (a motion's saved parameters) · eases: (the ease types) · json-keys: (a preset JSON's keys —
+    // common: every item's, by the base that has them · feedbacks: each feedback's own). A kind not in the table throws; every
     // kind in the table is used by some document. A table's hand-written last cell is kept by the row's first cell
     internal static class DocSources
     {
@@ -32,6 +33,7 @@ namespace xpTURN.Feedback.Tests.Editor.Docs
             { "presets", (arg, body) => Presets(body) },
             { "params", (arg, body) => Params(arg, body) },
             { "eases", (arg, body) => Eases(body) },
+            { "json-keys", (arg, body) => JsonKeys(arg) },
         };
 
         internal static string Produce(string key, string body)
@@ -115,6 +117,17 @@ namespace xpTURN.Feedback.Tests.Editor.Docs
                 .Where(n => n.StartsWith("xpTURN.Feedback", StringComparison.Ordinal) && !n.Contains(".Samples"))
                 .OrderBy(n => n, StringComparer.Ordinal)
                 .Select(Assembly.Load);
+
+        // the package's editor assemblies (not the tests') — the scripting API's editor types
+        internal static IEnumerable<Assembly> EditorAssemblies()
+            => UnityEditor.Compilation.CompilationPipeline.GetAssemblies(UnityEditor.Compilation.AssembliesType.Editor)
+                .Select(a => a.name)
+                .Where(n => n.StartsWith("xpTURN.Feedback.Editor", StringComparison.Ordinal))
+                .OrderBy(n => n, StringComparer.Ordinal)
+                .Select(Assembly.Load);
+
+        // the assemblies whose public types are the scripting API
+        internal static IEnumerable<Assembly> ApiAssemblies() => RuntimeAssemblies().Concat(EditorAssemblies());
 
         // ---- tables whose last cell is written by hand: the cell is kept by the row's first cell — by a link's text when the
         // first cell is a link
@@ -483,6 +496,163 @@ namespace xpTURN.Feedback.Tests.Editor.Docs
 
         static string Joined(List<string> list) => list.Count == 0 ? "—" : string.Join(" · ", list.Distinct());
 
+        // ---- a preset JSON's keys: json-keys:common · json-keys:feedbacks — the importer's names for the fields an item's
+        // inspector draws, the values each takes, the inspector's name where it differs
+        static readonly Type[] JsonBases = { typeof(FeedbackItem), typeof(EffectItem), typeof(TargetItem), typeof(ActionItem), typeof(FlowItem) };
+
+        static string JsonKeys(string arg)
+        {
+            switch (arg)
+            {
+                case "common":
+                    return JsonCommon();
+                case "feedbacks":
+                    return JsonFeedbacks();
+            }
+            throw new InvalidOperationException("no json-keys:" + arg);
+        }
+
+        // a leaf's new item on a holder, its property
+        static SerializedProperty JsonItem(Type t, List<UnityEngine.Object> made, out FeedbackItem item)
+        {
+            CatalogLeaf leaf = FeedbackCatalog.All.First(l => l.Type == t);
+            item = ItemFactory.Create(leaf);
+            var holder = ScriptableObject.CreateInstance<FeedbackPreset>();
+            holder.hideFlags = HideFlags.HideAndDontSave;
+            holder.m_Items.Add(item);
+            made.Add(holder);
+            return new SerializedObject(holder).FindProperty(ItemListEdits.ItemsPath + ".Array.data[0]");
+        }
+
+        static string JsonCommon()
+        {
+            var made = new List<UnityEngine.Object>();
+            try
+            {
+                var rows = new List<string[]>();
+                SerializedProperty item = JsonItem(typeof(ScaleItem), made, out FeedbackItem value);
+                foreach (SerializedProperty c in PresetJsonKeys.Children(item))
+                {
+                    System.Reflection.FieldInfo f = PresetJsonKeys.Field(value, c.name);
+                    if (c.name == PresetJsonKeys.MotionPath || f == null || !JsonBases.Contains(f.DeclaringType))
+                        continue;
+                    string items = f.DeclaringType == typeof(FeedbackItem) ? "all" : f.DeclaringType == typeof(EffectItem) ? "effects and actions" : "effects";
+                    JsonRows(c, value, c.name, PresetJsonKeys.Key(c.name), items, rows, PresetJsonKeys.Group(c.name) || c.type == PresetJsonKeys.TargetRefType || c.type == "CategoryOverride");
+                }
+                return Table(new[] { "Key", "Values", "Items", "In the inspector" }, rows);
+            }
+            finally
+            {
+                foreach (UnityEngine.Object o in made)
+                    UnityEngine.Object.DestroyImmediate(o);
+            }
+        }
+
+        // a field's row — a group's or a struct's fields one row each when split
+        static void JsonRows(SerializedProperty p, FeedbackItem value, string rel, string key, string items, List<string[]> rows, bool split)
+        {
+            if (!split)
+            {
+                string label = ItemRules.Label(value, rel);
+                rows.Add(new[] { "`" + key + "`", JsonValues(p, value, rel), items, label != null && label != key.Split('.').Last() ? label : "—" });
+                return;
+            }
+            foreach (SerializedProperty c in PresetJsonKeys.Children(p))
+            {
+                // a target's object is not a preset's
+                if (p.type == PresetJsonKeys.TargetRefType && c.name == "m_Object")
+                    continue;
+                JsonRows(c, value, rel + "." + c.name, key + "." + PresetJsonKeys.Key(c.name), items, rows, c.type == PresetJsonKeys.ChannelRefType);
+            }
+        }
+
+        static string JsonFeedbacks()
+        {
+            var made = new List<UnityEngine.Object>();
+            try
+            {
+                var rows = new List<string[]>();
+                foreach (Type t in FeedbackTypes().OrderBy(t => Attr(t).Path, StringComparer.Ordinal))
+                {
+                    SerializedProperty item = JsonItem(t, made, out FeedbackItem value);
+                    bool first = true;
+                    foreach (SerializedProperty c in PresetJsonKeys.Children(item))
+                    {
+                        System.Reflection.FieldInfo f = PresetJsonKeys.Field(value, c.name);
+                        if (f == null || JsonBases.Contains(f.DeclaringType))
+                            continue;
+                        string label = ItemRules.Label(value, c.name);
+                        string key = PresetJsonKeys.Key(c.name);
+                        rows.Add(new[] { first ? "`" + Attr(t).Path + "`" : "", "`" + key + "`", JsonValues(c, value, c.name), label != null && label != key ? label : "—" });
+                        first = false;
+                    }
+                }
+                return Table(new[] { "Feedback", "Key", "Values", "In the inspector" }, rows);
+            }
+            finally
+            {
+                foreach (UnityEngine.Object o in made)
+                    UnityEngine.Object.DestroyImmediate(o);
+            }
+        }
+
+        // the values a field takes, as the importer reads them
+        static string JsonValues(SerializedProperty p, FeedbackItem value, string rel)
+        {
+            System.Reflection.FieldInfo f = PresetJsonKeys.Field(value, rel);
+            switch (p.propertyType)
+            {
+                case SerializedPropertyType.Boolean:
+                    return "true · false";
+                case SerializedPropertyType.Integer:
+                    return "a whole number" + JsonRange(f);
+                case SerializedPropertyType.Float:
+                    return "a number" + JsonRange(f);
+                case SerializedPropertyType.String:
+                    return "text";
+                case SerializedPropertyType.Enum:
+                    // an item's own target is never Direct in a preset — the import refuses it
+                    return string.Join(" · ", Enum.GetNames(f.FieldType).Where(n => rel != "m_Target.m_Mode" || n != nameof(TargetRefMode.Direct)));
+                case SerializedPropertyType.Vector2:
+                    return "[x, y]";
+                case SerializedPropertyType.Vector3:
+                    return "[x, y, z]";
+                case SerializedPropertyType.Vector4:
+                    return "[x, y, z, w]";
+                case SerializedPropertyType.Color:
+                    return "a color";
+                case SerializedPropertyType.AnimationCurve:
+                    return "a curve";
+                case SerializedPropertyType.Gradient:
+                    return "a gradient";
+                case SerializedPropertyType.LayerMask:
+                    return "layer names";
+                case SerializedPropertyType.ObjectReference:
+                    return "an asset path (" + PresetJsonValues.AssetType(value, rel, PresetJsonKeys.FieldType(value, rel)).Name + ")";
+            }
+            if (PresetJsonKeys.UnityEvent(p))
+                return "— (listeners are added in the inspector)";
+            if (p.type == PresetJsonValues.EaseTypeName)
+                return "an ease";
+            if (p.isArray)
+            {
+                if (p.arraySize == 0)
+                    p.arraySize = 1;
+                return "an array of " + JsonValues(p.GetArrayElementAtIndex(0), value, rel + ".Array.data[0]");
+            }
+            // a target's object is not a preset's
+            return "{ " + string.Join(" · ", PresetJsonKeys.Children(p).Where(c => !(p.type == PresetJsonKeys.TargetRefType && c.name == "m_Object")).Select(c => PresetJsonKeys.Key(c.name))) + " }";
+        }
+
+        static string JsonRange(System.Reflection.FieldInfo f)
+        {
+            if (f?.GetCustomAttribute<UnityEngine.RangeAttribute>() is UnityEngine.RangeAttribute r)
+                return ", " + Number(r.min) + " – " + Number(r.max);
+            if (f?.GetCustomAttribute<MinAttribute>() is MinAttribute m)
+                return " ≥ " + Number(m.min);
+            return "";
+        }
+
         [Serializable]
         sealed class Asmdef
         {
@@ -508,7 +678,7 @@ namespace xpTURN.Feedback.Tests.Editor.Docs
         // a generic method's <T, …>
         static string TypeParameters(MethodInfo m) => m.IsGenericMethodDefinition ? "<" + string.Join(", ", m.GetGenericArguments().Select(a => a.Name)) + ">" : "";
 
-        internal static List<Type> Exported() => RuntimeAssemblies().SelectMany(a => a.GetExportedTypes()).ToList();
+        internal static List<Type> Exported() => ApiAssemblies().SelectMany(a => a.GetExportedTypes()).ToList();
 
         // a public member other than a parameterless constructor, in table order: kind, then name, then parameters
         internal static List<(MemberInfo member, string signature)> Members(Type t)

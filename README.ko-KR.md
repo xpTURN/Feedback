@@ -4,7 +4,7 @@
 
 > 이 문서는 영어 [README](README.md) 의 번역입니다. 내용이 다르면 영어판을 기준으로 합니다.
 
-<!-- english: 405c453ffeb3 -->
+<!-- english: 43997744c1c2 -->
 
 ![브릭 브레이커 보스에 재생한 피드백 — 치명타 · 폭발 · 화면 번쩍임 — 을 Game 뷰에서 미리 본 모습](com.xpturn.feedback/Documentation~/images/hero.gif)
 
@@ -74,7 +74,7 @@ Input System 1.20.1 · UniTask 2.5.11 · Timeline 1.8.13(Unity 6000.6 은 내장
 ## 설치
 
 - Package Manager 에서 **+ > Add package from git URL…** 을 고르고
-  `https://github.com/xpTURN/Feedback.git?path=/com.xpturn.feedback#v0.3.2` 을 넣습니다.
+  `https://github.com/xpTURN/Feedback.git?path=/com.xpturn.feedback#v0.4.0` 을 넣습니다.
 - 또는 **+ > Add package from disk…** 를 고르고 `com.xpturn.feedback` 폴더의 `package.json` 을 고릅니다.
 - 또는 **+ > Add package from tarball…** 을 고르고 패키지의 `.tgz` 를 고릅니다.
 - 또는 `Packages/manifest.json` 에 더합니다(상대 경로는 `Packages` 폴더에서 시작합니다):
@@ -106,15 +106,17 @@ Essential Resources 를 가져오십시오.
   휴대폰 진동)의 바탕
 - [피드백 레퍼런스](com.xpturn.feedback/Documentation~/Feedbacks.md) — 모든 피드백과 각각이 받는 모션
 - [모션 레퍼런스](com.xpturn.feedback/Documentation~/Motions.md) — 모션마다의 모양과 매개변수, 그리고 이징
+- [프리셋 JSON](com.xpturn.feedback/Documentation~/PresetJson.md) — 스크립트나 코딩 어시스턴트를 위한 JSON 프리셋: 짓기 · 내보내기 ·
+  키
 - [성능](com.xpturn.feedback/Documentation~/Performance.md) — 재생마다 할당 없음 · 재생마다 코루틴과의 비교 · 대상별 비용
 
 ## AI 코딩 어시스턴트
 
 이 패키지에는 Claude Code 스킬 [`xpturn-feedback`](com.xpturn.feedback/Skills~/skills/xpturn-feedback/SKILL.md) 이 들어
 있습니다. 스킬은 어시스턴트를 프로젝트에 든 패키지 사본 안의 문서로 보내므로, 읽는 내용이 설치한 판과 맞습니다. 또 파일로
-다뤄도 안전한 변경 — 플레이어를 재생하거나 직접 만드는 피드백을 정의하는 C# 과, 프리셋 하나를 링크하는 새 플레이어 — 에만
-머뭅니다. 항목과 그 값은
-에디터에서 직접 정하십시오.
+다뤄도 안전한 변경 — 플레이어를 재생하거나 직접 만드는 피드백을 정의하는 C#, 프리셋 하나를 링크하는 새 플레이어, 에디터가
+지을 [JSON](com.xpturn.feedback/Documentation~/PresetJson.md) 으로 쓴 새 프리셋 — 에만 머뭅니다. 값을 다듬고 미리 보는 일은
+에디터에서 직접 하십시오.
 
 - **마켓플레이스에서** — Claude Code 에서 `/plugin marketplace add xpTURN/Feedback` 을 실행한 뒤
   `/plugin install xpturn-feedback@xpturn-feedback` 을 실행합니다. 이것은 저장소의 최신 판입니다. 아래 두 길은 프로젝트에

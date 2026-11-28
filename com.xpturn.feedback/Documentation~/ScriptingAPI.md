@@ -1,7 +1,8 @@
 # Scripting API
 
 The types a script calls: playing a player and waiting for its end, sending to channels, the global switches, motions
-and springs outside a player, and the interfaces and bases your own code can implement or derive from. Most sections
+and springs outside a player, the interfaces and bases your own code can implement or derive from, and, in the editor,
+presets as JSON and the validator's findings. Most sections
 start with the type's members — their descriptions are the package's own documentation comments, the ones your IDE
 shows — then say when to use the type, with notes on its edges; most groups end with an example.
 
@@ -395,10 +396,10 @@ whose **Preset** field links it plays the preset's list and keeps its own settin
 into the player's own copy.
 
 Drop a preset on the Hierarchy to add a player to the object under it, or to a new object named after the preset —
-linked when the preset inspector's **Link on hierarchy drop (all presets)** is on and one preset lands where there is no
-player, a copy otherwise; on an object that has a player, the items are added to the end of its list, and on a linked
-player the drop is refused with a warning. In Play mode, an edit to a preset reaches the players that link it or hold it
-in their **Variants** as an edit to their own list does: an item's **Intensity**, **Play Direction**, conditions and
+linked when one preset lands where there is no player, a copy when several do or when the preset inspector's
+**Link on hierarchy drop (all presets)** is off; on an object that has a player, the items are added to the end of its
+list, and on a linked player the drop is refused with a warning. In Play mode, an edit to a preset reaches the players
+that link it or hold it in their **Variants** as an edit to their own list does: an item's **Intensity**, **Play Direction**, conditions and
 randomness at their next `Play`, curves and gradients at once, and the rest — the list, an item's timing, targets,
 motion values and enabled toggles — at their next `Rebuild()`, which the preset inspector's **Rebuild Them** calls for
 them.
@@ -1531,3 +1532,108 @@ When a custom target's composed value is written.
 | `Update = 0` | In the Update stage; the frame's LateUpdate sees the value. |
 | `LateUpdate = 1` | After LateUpdate, before rendering. |
 <!-- /gen:api:xpTURN.Feedback.FeedbackTargetStage -->
+
+## Editor scripting
+
+An editor script — or a coding assistant that runs one — builds a preset from JSON, writes a preset as JSON and reads
+the validator's findings. These types are in the package's Editor assembly: call them from an editor script, an
+assembly definition for the Editor, or an editor tool; builds do not have them. [Preset JSON](PresetJson.md) describes
+the format.
+
+### FeedbackPresetJson
+
+<!-- gen:api:xpTURN.Feedback.FeedbackPresetJson -->
+Makes a Feedback Preset from JSON and writes a preset as JSON, in the editor: each item is its Add menu path and the fields that differ from the Add menu's new item.
+
+| Member | Description |
+|---|---|
+| `static string Export(FeedbackPreset preset)` | The JSON of `preset` that Import reads back to the same items; throws when the preset has missing item types, an empty slot, a UnityEvent with listeners, a Direct item target or a Direct target with an object. |
+| `static FeedbackPresetJsonResult Import(string json, string assetPath)` | Builds the items `json` names and writes them to the preset at `assetPath` — a new asset, or an existing preset's list and alias replaced in one undo step, its links kept; nothing is written when the result has an error. |
+<!-- /gen:api:xpTURN.Feedback.FeedbackPresetJson -->
+
+`Import` is what the Project window's **Assets > xpTURN > Feedback Preset from JSON** does for one file, and `Export`
+what a preset's **Export as JSON** writes. An import that writes nothing leaves the asset as it was; read `Errors` for
+why. An import over an existing preset is one undo step and keeps the players that link it.
+
+<!-- gen:snippet:api-preset-json -->
+```csharp
+public static class SparkPreset
+{
+    public static FeedbackPreset Make(string jsonPath)
+    {
+        string assetPath = Path.ChangeExtension(jsonPath, ".asset");
+        FeedbackPresetJsonResult result = FeedbackPresetJson.Import(File.ReadAllText(jsonPath), assetPath);
+        Debug.Log(result);
+        return result.Preset;
+    }
+
+    public static void ListWarnings(FeedbackPlayer player)
+    {
+        foreach (FeedbackFinding finding in FeedbackValidation.Validate(player))
+        {
+            if (finding.Severity != FeedbackFindingSeverity.Info)
+                Debug.LogWarning(finding, player);
+        }
+    }
+}
+```
+<!-- /gen:snippet:api-preset-json -->
+
+### FeedbackPresetJsonResult
+
+<!-- gen:api:xpTURN.Feedback.FeedbackPresetJsonResult -->
+What an Import did: the preset written, or the errors that kept it from being written, with the warnings and the validator's findings.
+
+| Member | Description |
+|---|---|
+| `IReadOnlyList<string> Errors { get; }` | Each problem that kept the preset from being written, with where it is in the JSON — Items[2].Motion.Fade In and the line and column. |
+| `IReadOnlyList<FeedbackFinding> Findings { get; }` | The validator's findings on the written preset. |
+| `FeedbackPreset Preset { get; }` | The preset written, or null when it was not. |
+| `bool Succeeded { get; }` | True when the preset was written. |
+| `IReadOnlyList<string> Warnings { get; }` | What was written but may not play as meant — a feedback whose package is not installed, Infinite on a motion with no use for it. |
+| `string ToString()` | One line for the result, then one line for each error, warning and finding. |
+<!-- /gen:api:xpTURN.Feedback.FeedbackPresetJsonResult -->
+
+Each error and warning names where it is — the item, the key and the line and column of the JSON. `ToString()` gives
+them all, one to a line, after a line that says whether the preset was written.
+
+### FeedbackValidation
+
+<!-- gen:api:xpTURN.Feedback.FeedbackValidation -->
+Runs the validator's checks on a preset or a component, in the editor — the findings the Feedback Validator window lists for it.
+
+| Member | Description |
+|---|---|
+| `static IReadOnlyList<FeedbackFinding> Validate(Object target)` | The findings on `target` — a Feedback Preset, or a component such as a Feedback Player; none for another object. |
+<!-- /gen:api:xpTURN.Feedback.FeedbackValidation -->
+
+The checks the [validator](GettingStarted.md#the-validator) runs on one preset or one component, without its window. A
+player's findings cover its own list, its linked preset's and its Variants'.
+
+### FeedbackFinding
+
+<!-- gen:api:xpTURN.Feedback.FeedbackFinding -->
+One finding of the validator: the rule, how much it matters, the item it is on and what it says.
+
+| Member | Description |
+|---|---|
+| `string Feedback { get; }` | The item's Add menu path, such as Transform/Scale/Punch; empty when the finding is on no item, or the item is not in the Add menu. |
+| `int Item { get; }` | The item's place in its list, from 0 — the same as Items[n] in the preset's JSON, and 0 for a Motion Driver's item; -1 when the finding is on no item. |
+| `string Message { get; }` | What the finding says. |
+| `string RuleId { get; }` | The rule's id, such as FB-C04 — the Feedback Validator window and the documentation list the rules by it. |
+| `FeedbackFindingSeverity Severity { get; }` | How much the finding matters. |
+| `FeedbackPreset Variant { get; }` | The Variant whose list holds the item, or null for the player's own list or the preset's. |
+| `string ToString()` | The finding on one line: the rule, the item and what it says. |
+<!-- /gen:api:xpTURN.Feedback.FeedbackFinding -->
+
+### FeedbackFindingSeverity
+
+<!-- gen:api:xpTURN.Feedback.FeedbackFindingSeverity -->
+How much a finding matters.
+
+| Value | Description |
+|---|---|
+| `Info = 0` | Worth knowing; the feedback plays. |
+| `Warning = 1` | The feedback may not play as meant. |
+| `Error = 2` | The feedback does not play as it is. |
+<!-- /gen:api:xpTURN.Feedback.FeedbackFindingSeverity -->

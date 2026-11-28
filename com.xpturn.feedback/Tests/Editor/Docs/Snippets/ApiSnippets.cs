@@ -1,3 +1,4 @@
+using System.IO;
 using UnityEngine;
 
 namespace xpTURN.Feedback.Tests.Editor.Docs.Snippets
@@ -94,6 +95,28 @@ namespace xpTURN.Feedback.Tests.Editor.Docs.Snippets
         {
             get => throttle;
             set => throttle = value;
+        }
+    }
+    // end
+
+    // doc: api-preset-json
+    public static class SparkPreset
+    {
+        public static FeedbackPreset Make(string jsonPath)
+        {
+            string assetPath = Path.ChangeExtension(jsonPath, ".asset");
+            FeedbackPresetJsonResult result = FeedbackPresetJson.Import(File.ReadAllText(jsonPath), assetPath);
+            Debug.Log(result);
+            return result.Preset;
+        }
+
+        public static void ListWarnings(FeedbackPlayer player)
+        {
+            foreach (FeedbackFinding finding in FeedbackValidation.Validate(player))
+            {
+                if (finding.Severity != FeedbackFindingSeverity.Info)
+                    Debug.LogWarning(finding, player);
+            }
         }
     }
     // end

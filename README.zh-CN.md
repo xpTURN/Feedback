@@ -4,7 +4,7 @@
 
 > 本文档是英文 [README](README.md) 的翻译。如有出入，以英文版为准。
 
-<!-- english: 405c453ffeb3 -->
+<!-- english: 43997744c1c2 -->
 
 ![在打砖块的 Boss 上播放的反馈 — 暴击、爆炸和屏幕闪光 — 在 Game 视图中预览](com.xpturn.feedback/Documentation~/images/hero.gif)
 
@@ -70,7 +70,7 @@ UniTask 2.5.11 和 Timeline 1.8.13（Unity 6000.6：其内置 Timeline 6.6.0）�
 ## 安装
 
 - 在 Package Manager 中选择 **+ > Add package from git URL…**，然后输入
-  `https://github.com/xpTURN/Feedback.git?path=/com.xpturn.feedback#v0.3.2`。
+  `https://github.com/xpTURN/Feedback.git?path=/com.xpturn.feedback#v0.4.0`。
 - 或选择 **+ > Add package from disk…**，然后选择 `com.xpturn.feedback` 文件夹中的 `package.json`。
 - 或选择 **+ > Add package from tarball…**，然后选择本包的 `.tgz`。
 - 或将其添加到 `Packages/manifest.json`（相对路径从 `Packages` 文件夹开始）：
@@ -102,13 +102,15 @@ TextMesh Pro 的 Essential Resources。
   手机振动）的基础
 - [反馈参考](com.xpturn.feedback/Documentation~/Feedbacks.md) — 所有反馈及各自可用的运动
 - [运动参考](com.xpturn.feedback/Documentation~/Motions.md) — 每种运动的形状与参数，以及缓动
+- [预设 JSON](com.xpturn.feedback/Documentation~/PresetJson.md) — 面向脚本或编程助手的 JSON 预设：构建、导出与键
 - [性能](com.xpturn.feedback/Documentation~/Performance.md) — 每次播放零分配、与每次播放使用协程的对比、按目标的开销
 
 ## AI 编程助手
 
 本包附带一个 Claude Code 技能 [`xpturn-feedback`](com.xpturn.feedback/Skills~/skills/xpturn-feedback/SKILL.md)。它会把助手
 引导到项目中本包副本内的文档，因此读到的内容与你安装的版本一致；它也只做以文件形式进行同样安全的更改：播放播放器或定义自定义反馈的 C#，
-以及链接某个预设的新播放器。条目及其数值仍由你在编辑器中设置。
+链接某个预设的新播放器，以及以 [JSON](com.xpturn.feedback/Documentation~/PresetJson.md) 写成、由编辑器构建的新预设。数值的调整与
+预览仍由你在编辑器中完成。
 
 - **从插件市场** — 在 Claude Code 中运行 `/plugin marketplace add xpTURN/Feedback`，然后运行
   `/plugin install xpturn-feedback@xpturn-feedback`。这是仓库中的最新版本；下面两种方式使用项目中的副本，因此与你安装的

@@ -11,7 +11,7 @@ namespace xpTURN.Feedback.Editor
     [InitializeOnLoad]
     internal static class PresetDrop
     {
-        internal const string LinkKey = "xpTURN.Feedback.Presets.DropLinks";
+        internal const string LinkKey = "xpTURN.Feedback.Presets.LinkOnDrop";
         internal const string UndoName = "Add Feedback Preset";
         internal const string LinkedWarning = "The player is linked to a preset — unlink it first: ";
 
@@ -28,7 +28,7 @@ namespace xpTURN.Feedback.Editor
 
         internal static bool Links
         {
-            get => EditorPrefs.GetBool(LinkKey, false);
+            get => EditorPrefs.GetBool(LinkKey, true);
             set => EditorPrefs.SetBool(LinkKey, value);
         }
 

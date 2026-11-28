@@ -1,8 +1,8 @@
 # Writing files
 
-One change is safe to make in a scene or a prefab file: a `FeedbackPlayer` that links one of the package's presets,
-added to an object the file already has. Everything else — the items and their values, a new object — is done in the
-editor. Ask the person to save their work in the editor first, and to close the scene or the prefab you edit.
+One change is safe to make in a scene or a prefab file: a `FeedbackPlayer` that links a preset — one of the package's,
+or one built from your JSON ([Writing a preset as JSON](authoring-json.md)) — added to an object the file already has.
+Everything else — the items in a scene or a prefab, a new object — is done in the editor. Ask the person to save their work in the editor first, and to close the scene or the prefab you edit.
 
 ## The steps
 
@@ -14,7 +14,8 @@ editor. Ask the person to save their work in the editor first, and to close the 
 3. Pick a fileID for the new component that no block in the file uses, such as `7700000001`; check the file for it.
 4. Add the component's line at the end of the object's `m_Component` list, and the component's block at the end of the
    file — the snippet below, with your fileID, `GAME_OBJECT_ID` replaced by the object's fileID and `PRESET_GUID` by the
-   preset's GUID from the table.
+   preset's GUID — from the table for the package's presets, from the `guid:` line of the preset's `.meta` file for
+   yours.
 5. Tell the person to open the scene or the prefab, check that the player's **Preset** field names the preset, and run
    the validator ([Checking the result](checking.md)).
 
@@ -67,8 +68,8 @@ package an item needs, without which the player skips that item.
 
 ## Items of their own
 
-For a player with items of its own, write the steps for the person: select the object and add a player
-(`Component > xpTURN > Feedback > Feedback Player`), then, for each item, press **Add Feedback** under the list, type
-the item's name and pick its path — `Group/Target/Motion` for a target item, such as `Transform/Scale/Punch`, the
-paths `Documentation~/Feedbacks.md` lists — and set its values. The preview bar's ▶ plays the list in edit mode.
-`Documentation~/GettingStarted.md#your-first-feedback` walks through it.
+For a player with items of its own, write a preset as JSON ([Writing a preset as JSON](authoring-json.md)) and add a
+player that links it, with the steps above and the GUID in the new preset's `.meta` file. When the items should be the
+player's own and not the preset's, the person uses **Unlink and Copy** under the list. To change items the person added
+in the inspector, ask them for the preset's JSON: **Export as JSON** in the menu beside a preset's inspector title.
+`Documentation~/GettingStarted.md#your-first-feedback` walks through the inspector's way.

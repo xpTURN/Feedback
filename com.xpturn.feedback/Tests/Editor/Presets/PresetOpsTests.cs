@@ -20,15 +20,27 @@ namespace xpTURN.Feedback.Tests.Editor
     internal sealed class PresetOpsTests
     {
         F m_Fx;
+        bool m_HadLinks;
+        bool m_Links;
 
         [SetUp]
-        public void SetUp() => m_Fx = new F();
+        public void SetUp()
+        {
+            m_Fx = new F();
+            m_HadLinks = EditorPrefs.HasKey(PresetDrop.LinkKey);
+            m_Links = PresetDrop.Links;
+            PresetDrop.Links = false;
+        }
 
         [TearDown]
         public void TearDown()
         {
             DragAndDrop.PrepareStartDrag();
             m_Fx.Clean();
+            if (m_HadLinks)
+                PresetDrop.Links = m_Links;
+            else
+                EditorPrefs.DeleteKey(PresetDrop.LinkKey);
         }
 
         static string Mode(TargetItem t) => t.m_Target.m_Mode + (t.m_Target.m_Mode == TargetRefMode.Child ? "(" + t.m_Target.m_Path + ")" : "") + (t.m_Target.m_Object != null ? "+object" : "");
@@ -209,6 +221,35 @@ namespace xpTURN.Feedback.Tests.Editor
                 PresetDrop.Links = links;
             }
             Assert.That(Drop(new Object[] { near }, near), Is.EqualTo(DragAndDropVisualMode.None));
+            Selection.activeObject = null;
+        }
+
+        // with no way saved, one preset links where no player is — on an object, on nothing; several, and an object that has
+        // a player, are copied
+        [Test]
+        public void PH07e_ByDefaultOnePresetLinksWhereNoPlayerIs()
+        {
+            EditorPrefs.DeleteKey(PresetDrop.LinkKey);
+            Assert.That(PresetDrop.Links, Is.True, "the default way");
+            FeedbackPreset a = m_Fx.Preset("PH07e", F.Tween(0.2f), F.Tween(0.3f));
+            FeedbackPreset b = m_Fx.Preset("PH07eB", F.Tween(0.4f));
+            GameObject bare = m_Fx.Go("PH07eBare");
+            Assert.That(Drop(new Object[] { a }, bare, perform: false), Is.EqualTo(DragAndDropVisualMode.Link), "hovering");
+            Assert.That(Drop(new Object[] { a }, bare), Is.EqualTo(DragAndDropVisualMode.Link));
+            Assert.That(bare.GetComponent<FeedbackPlayer>().m_Preset, Is.SameAs(a));
+            Assert.That(bare.GetComponent<FeedbackPlayer>().m_Items, Is.Empty);
+            Assert.That(Drop(new Object[] { a }, null, HierarchyDropFlags.None), Is.EqualTo(DragAndDropVisualMode.Link), "on nothing");
+            GameObject made = GameObject.Find("PH07e");
+            m_Fx.Made.Add(made);
+            Assert.That(made.GetComponent<FeedbackPlayer>().m_Preset, Is.SameAs(a), "on nothing");
+            GameObject two = m_Fx.Go("PH07eTwo");
+            Assert.That(Drop(new Object[] { a, b }, two), Is.EqualTo(DragAndDropVisualMode.Copy), "several");
+            Assert.That(two.GetComponent<FeedbackPlayer>().m_Preset, Is.Null, "several");
+            Assert.That(two.GetComponent<FeedbackPlayer>().m_Items.Count, Is.EqualTo(3), "several");
+            FeedbackPlayer has = m_Fx.Player("PH07eHas", F.Tween(1f));
+            Assert.That(Drop(new Object[] { a }, has.gameObject), Is.EqualTo(DragAndDropVisualMode.Copy), "an object that has a player");
+            Assert.That(has.m_Preset, Is.Null, "an object that has a player");
+            Assert.That(has.m_Items.Count, Is.EqualTo(3), "an object that has a player");
             Selection.activeObject = null;
         }
 

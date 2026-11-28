@@ -164,7 +164,7 @@ namespace xpTURN.Feedback.Tests.Editor.Docs
         [Test]
         public void DX03_NamesExist()
         {
-            Dictionary<string, Type> types = DocSources.RuntimeAssemblies().SelectMany(a => a.GetExportedTypes()).GroupBy(t => t.Name.Split('`')[0]).ToDictionary(g => g.Key, g => g.First());
+            Dictionary<string, Type> types = DocSources.ApiAssemblies().SelectMany(a => a.GetExportedTypes()).GroupBy(t => t.Name.Split('`')[0]).ToDictionary(g => g.Key, g => g.First());
             HashSet<string> menus = Menus();
             var paths = new HashSet<string>(FeedbackCatalog.All.Select(l => l.Path).Concat(DocSources.FeedbackTypes().Select(t => ((FeedbackTargetAttribute)Attribute.GetCustomAttribute(t, typeof(FeedbackTargetAttribute))).Path)));
             var groups = new HashSet<string>(paths.Select(p => p.Split('/')[0]));

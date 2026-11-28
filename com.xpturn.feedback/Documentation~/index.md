@@ -9,4 +9,6 @@ items and why a value looks the way it does during an effect. Keep the three ref
 - [Scripting API](ScriptingAPI.md) — the types you call from code, and the bases for feedbacks of your own
 - [Feedback reference](Feedbacks.md) — every feedback, the motions it takes and what it needs
 - [Motion reference](Motions.md) — each motion's shape and parameters, and the eases
+- [Preset JSON](PresetJson.md) — a preset as JSON for a script or a coding assistant: building one, writing one out,
+  the keys
 - [Performance](Performance.md) — what no allocation covers, against a coroutine per play, the cost by target

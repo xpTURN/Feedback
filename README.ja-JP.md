@@ -4,7 +4,7 @@
 
 > この文書は英語の [README](README.md) の翻訳です。内容が異なる場合は英語版を正とします。
 
-<!-- english: 405c453ffeb3 -->
+<!-- english: 43997744c1c2 -->
 
 ![ブロック崩しのボスに再生したフィードバック — クリティカルヒット・爆発・画面フラッシュ — を Game ビューでプレビューした様子](com.xpturn.feedback/Documentation~/images/hero.gif)
 
@@ -76,7 +76,7 @@ Cinemachine 3.1.7、Input System 1.20.1、UniTask 2.5.11、Timeline 1.8.13（Uni
 ## インストール
 
 - Package Manager で **+ > Add package from git URL…** を選び、
-  `https://github.com/xpTURN/Feedback.git?path=/com.xpturn.feedback#v0.3.2` を入力します。
+  `https://github.com/xpTURN/Feedback.git?path=/com.xpturn.feedback#v0.4.0` を入力します。
 - または **+ > Add package from disk…** を選び、`com.xpturn.feedback` フォルダーの `package.json` を選びます。
 - または **+ > Add package from tarball…** を選び、パッケージの `.tgz` を選びます。
 - または `Packages/manifest.json` に追加します（相対パスは `Packages` フォルダーから始まります）：
@@ -112,6 +112,8 @@ Labs、UI、Advanced、Showcase）を読み込みます。サンプルには Inp
   受け取るモーション
 - [モーション・リファレンス](com.xpturn.feedback/Documentation~/Motions.md) — 各モーションの形とパラメーター、そして
   イージング
+- [プリセット JSON](com.xpturn.feedback/Documentation~/PresetJson.md) — スクリプトやコーディングアシスタントのための JSON の
+  プリセット：作成・書き出し・キー
 - [パフォーマンス](com.xpturn.feedback/Documentation~/Performance.md) — 再生ごとのアロケーションなし・再生ごとのコルーチンとの
   比較・ターゲット別のコスト
 
@@ -120,7 +122,8 @@ Labs、UI、Advanced、Showcase）を読み込みます。サンプルには Inp
 このパッケージには Claude Code のスキル [`xpturn-feedback`](com.xpturn.feedback/Skills~/skills/xpturn-feedback/SKILL.md) が
 入っています。スキルはアシスタントをプロジェクト内のパッケージのコピーにあるドキュメントへ案内するので、読む内容がインストール
 したバージョンと一致します。また、ファイルとして扱っても安全な変更（プレイヤーを再生する C# や独自のフィードバックを定義する
-C# と、プリセットをひとつリンクする新しいプレイヤー）にとどまります。アイテムとその値はエディターで設定してください。
+C#、プリセットをひとつリンクする新しいプレイヤー、エディターが組み立てる [JSON](com.xpturn.feedback/Documentation~/PresetJson.md)
+で書いた新しいプリセット）にとどまります。値の調整とプレビューはエディターで行ってください。
 
 - **マーケットプレイスから** — Claude Code で `/plugin marketplace add xpTURN/Feedback` を実行し、続けて
   `/plugin install xpturn-feedback@xpturn-feedback` を実行します。これはリポジトリの最新バージョンです。下の二つの方法は

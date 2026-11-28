@@ -15,7 +15,7 @@ Press Space to jump. The cube stretches on the jump and squashes on the landing 
 Open **Getting Started (Empty)**. Then:
 
 <!-- gen:card:Samples~/Basics/GettingStarted/Empty/README.md#Try -->
-1. Select 'Body' (under 'Hero') and add a Feedback Player — or drag the Jump preset (Packages > xpTURN.Feedback > Presets) onto it.
+1. Select 'Body' (under 'Hero') and add a Feedback Player — or drag the Jump preset (Packages > xpTURN.Feedback > Presets) onto it and press Unlink and Copy.
 2. In the player, click Add, type 'punch' and pick Transform/Scale/Punch — its target is the Body itself.
 3. Press the player's ▶ to see it in edit mode; change the amplitude and play it again.
 4. Select 'Hero' and drag the player into its Jump field — the script already calls Play() on a jump.
@@ -27,7 +27,8 @@ Open **Getting Started (Empty)**. Then:
 1. The player's inspector shows, from the top, a status line, the **Keep Play Mode Changes** toggle, the preview bar,
    the player's settings, its **Preset** field, the timeline strip and an empty list with **Paste** and **Add Feedback**
    under it. `Component > xpTURN > Feedback > Feedback Player` adds a player too. The Jump preset dropped on 'Body'
-   gives the player a copy of the preset's `Transform/Scale/Punch` — go on with step 3.
+   gives it a player that links the preset, with the list read-only; **Unlink and Copy** under the list gives the player
+   its own copy of the preset's `Transform/Scale/Punch` — go on with step 3.
 
    ![The inspector of a new Feedback Player: Keep Play Mode Changes, the preview bar, the settings, the Preset field, the timeline strip and an empty list with Paste and Add Feedback](images/first-player.png)
 
@@ -58,10 +59,11 @@ Open **Getting Started (Empty)**. Then:
 ## In your own scene
 
 **Drop a preset.** Drag a preset from Packages > xpTURN.Feedback > Presets in the Project window onto an object in the
-Hierarchy: the object gets a player with the preset's items, or the items go at the end of its player's list — one Undo.
-Dropped between rows or on empty space, a preset makes a new object named after it. The items are a copy; with
-**Link on hierarchy drop (all presets)** on in a preset's inspector, one preset dropped on an object without a player,
-or on empty space, is linked instead. A player that links a preset refuses a drop, with a warning.
+Hierarchy: an object without a player gets a player that links the preset, and on an object that has a player the
+preset's items go at the end of its list — one Undo. Dropped between rows or on empty space, a preset makes a new object
+named after it, with a player that links it. Several presets dropped together are copied, and with
+**Link on hierarchy drop (all presets)** off in a preset's inspector every drop is a copy; **Unlink and Copy** turns a
+link into the player's own copy. A player that links a preset refuses a drop, with a warning.
 
 **Play it from code.** Give your script a `FeedbackPlayer` field and call `FeedbackPlayer.Play` — with a position and an
 intensity when the effect uses them:

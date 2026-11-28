@@ -305,6 +305,90 @@ namespace xpTURN.Feedback.Tests.Extension
         public string m_Path;
     }
 
+    // an entry of a user's list — defaults other than zero
+    [Serializable]
+    public sealed class ProbeListEntry
+    {
+        [SerializeField] public float m_Weight = 1f;
+        [SerializeField] public bool m_On = true;
+    }
+
+    // a user's feedback with lists — of an enum, of numbers in a range, of assets, of a class
+    [CustomFeedback("Probe/List Kinds", Global = true)]
+    [Serializable]
+    public sealed class ProbeListKinds : CustomActionItem
+    {
+        [SerializeField] public List<FeedbackCategory> m_Kinds = new List<FeedbackCategory>();
+        [SerializeField, Range(0f, 1f)] public List<float> m_Levels = new List<float>();
+        [SerializeField] public List<Material> m_Materials = new List<Material>();
+        [SerializeField] public List<ProbeListEntry> m_Entries = new List<ProbeListEntry>();
+
+        protected override CustomAction CreateAction() => new CustomActionNone();
+    }
+
+    // a shape a user's [SerializeReference] field holds
+    public interface IProbeShape
+    {
+    }
+
+    [Serializable]
+    public sealed class ProbeCircle : IProbeShape
+    {
+        public float m_Radius = 1f;
+    }
+
+    // a user's feedback with a [SerializeReference] field left empty
+    [CustomFeedback("Probe/Managed Null", Global = true)]
+    [Serializable]
+    public sealed class ProbeManagedNull : CustomActionItem
+    {
+        [SerializeReference] public IProbeShape m_Shape;
+
+        protected override CustomAction CreateAction() => new CustomActionNone();
+    }
+
+    // a user's feedback with a [SerializeReference] field its initializer makes
+    [CustomFeedback("Probe/Managed Made", Global = true)]
+    [Serializable]
+    public sealed class ProbeManagedMade : CustomActionItem
+    {
+        [SerializeReference] public IProbeShape m_Shape = new ProbeCircle();
+
+        protected override CustomAction CreateAction() => new CustomActionNone();
+    }
+
+    // a user's feedback with a second target, Direct as it is made
+    [CustomFeedback("Probe/Second Target", Global = true)]
+    [Serializable]
+    public sealed class ProbeSecondTarget : CustomActionItem
+    {
+        [SerializeField] public TargetRef m_Aim = new TargetRef();
+
+        protected override CustomAction CreateAction() => new CustomActionNone();
+    }
+
+    // a user's feedback with a [SerializeReference] list of a class
+    [CustomFeedback("Probe/Managed List", Global = true)]
+    [Serializable]
+    public sealed class ProbeManagedList : CustomActionItem
+    {
+        [SerializeReference] public List<ProbeCircle> m_Shapes = new List<ProbeCircle>();
+
+        protected override CustomAction CreateAction() => new CustomActionNone();
+    }
+
+    // a user's feedback with a list of a class that has a tooltip
+    [CustomFeedback("Probe/Tip List", Global = true)]
+    [Serializable]
+    public sealed class ProbeTipList : CustomActionItem
+    {
+        public const string Tip = "the probe's entries";
+
+        [SerializeField, Tooltip(Tip)] public List<ProbeListEntry> m_Tipped = new List<ProbeListEntry>();
+
+        protected override CustomAction CreateAction() => new CustomActionNone();
+    }
+
     // the field kinds a user's feedback saves — Keep Play Mode Changes carries them
     [CustomFeedback("Probe/Field Kinds", Global = true)]
     [Serializable]

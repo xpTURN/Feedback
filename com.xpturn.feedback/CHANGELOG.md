@@ -1,5 +1,35 @@
 # Changelog
 
+## [0.4.0] - 2026-11-28
+
+Feedback Presets as JSON, built and written out from the editor or a script, and a preset dropped on the Hierarchy
+linked by default. Requires Unity 6000.0.85f2 or later; no package dependencies.
+
+### Added
+- A Feedback Preset as JSON: **Assets > xpTURN > Feedback Preset from JSON** builds a preset from each chosen `.json`
+  file, and a preset's **Export as JSON** writes it out. Each item is its Add menu path and the fields that differ from
+  the Add menu's new item, by the names the documentation uses; a field the inspector does not show for the item's
+  settings is refused, and nothing is written when anything is wrong — each problem is listed with its line and column.
+  An import over an existing preset is one undo step and keeps the players that link it. See
+  [Preset JSON](Documentation~/PresetJson.md).
+- Editor scripting: `FeedbackPresetJson.Import` and `FeedbackPresetJson.Export` do the same from a script, and
+  `FeedbackValidation.Validate` returns the validator's findings on a preset or a component — the rule, the item and
+  what it says.
+- The Claude Code skill writes a new preset as JSON for the editor to build, instead of leaving its items to the steps
+  in the inspector.
+
+### Changed
+- A preset dropped on the Hierarchy links by default: one preset dropped on an object without a player, between rows
+  or on empty space gives a player that links it. Several presets, and a drop on an object that has a player, are
+  copied as before, and turning off **Link on hierarchy drop (all presets)** in a preset's inspector copies every drop.
+  The toggle starts on, whatever it was set to before.
+
+### Fixed
+- The **+** of an item's list of entries — a Player Chain's, a Random Player's or a Random Unity Event's **Entries**, or
+  such a list of your own feedback — adds a new entry: active and waiting, with a weight of 1. It made an entry of zeros
+  on an empty list, which a chain skipped and a random item never picked, and copied the last entry otherwise. The list
+  has no size field.
+
 ## [0.3.2] - 2026-11-27
 
 Time items that scale only the physics step with **Adjust Fixed Delta Time** on, leaving the frame-time cap to the

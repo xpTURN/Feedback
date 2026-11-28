@@ -8,7 +8,7 @@ using System.Xml;
 
 namespace xpTURN.Feedback.Tests.Editor.Docs
 {
-    // the /// comments of the package's Runtime sources, read line by line: each declaration with the comment above it.
+    // the /// comments of the package's Runtime and Editor sources, read line by line: each declaration with the comment above it.
     // A declaration is named the way reflection names it — its type, its member name (a constructor by its type, an
     // operator by op_…) and its parameter names, then their types when two overloads share the names
     internal static class DocComments
@@ -51,7 +51,7 @@ namespace xpTURN.Feedback.Tests.Editor.Docs
 
         static List<Entry> s_All;
 
-        internal static List<Entry> All => s_All ?? (s_All = Read(Path.Combine(DocRegions.PackageRoot, "Runtime")));
+        internal static List<Entry> All => s_All ?? (s_All = Read(Path.Combine(DocRegions.PackageRoot, "Runtime")).Concat(Read(Path.Combine(DocRegions.PackageRoot, "Editor"))).ToList());
 
         internal static List<Entry> Read(string root)
         {
