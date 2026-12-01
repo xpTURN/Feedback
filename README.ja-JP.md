@@ -4,7 +4,7 @@
 
 > この文書は英語の [README](README.md) の翻訳です。内容が異なる場合は英語版を正とします。
 
-<!-- english: c0ea149662fb -->
+<!-- english: ceca95e9e281 -->
 
 ![ブロック崩しのボスに再生したフィードバック — クリティカルヒット・爆発・画面フラッシュ — を Game ビューでプレビューした様子](com.xpturn.feedback/Documentation~/images/hero.gif)
 
@@ -76,7 +76,7 @@ Cinemachine 3.1.7、Input System 1.20.1、UniTask 2.5.11、Timeline 1.8.13（Uni
 ## インストール
 
 - Package Manager で **+ > Add package from git URL…** を選び、
-  `https://github.com/xpTURN/Feedback.git?path=/com.xpturn.feedback#v0.5.0` を入力します。
+  `https://github.com/xpTURN/Feedback.git?path=/com.xpturn.feedback#v0.5.1` を入力します。
 - または **+ > Add package from disk…** を選び、`com.xpturn.feedback` フォルダーの `package.json` を選びます。
 - または **+ > Add package from tarball…** を選び、パッケージの `.tgz` を選びます。
 - または `Packages/manifest.json` に追加します（相対パスは `Packages` フォルダーから始まります）：
@@ -152,7 +152,9 @@ git やレジストリでインストールした場合、パッケージのフ�
 - **Input System 1.20 とテストプレイヤー** — Input System 1.20（1.20.0 と 1.20.1）では、テストアセンブリを含む非開発
   プレイヤーのビルドが Input System パッケージ自体をコンパイルできません（そのテストフックの CS0117 エラー）。テストプレイヤーは
   開発ビルドにするか、リリースビルドからテストアセンブリを外してください。
-- **このパッケージのテストを実行する**（`testables`）— PlayMode の実行前に、エディターでもプレイヤーでも、テストが `Assets/`
-  の下に 3 つのフォルダー（`FeedbackTestMaterial`、`FeedbackLinkerAssets`、`FeedbackTestAnimator`）を作り、パッケージの
-  テストシーンをひとつビルドリストに加えます。どちらも実行が終わると削除されます。強制終了した実行はそれらを残し、同じテストの
-  次の実行が削除します。
+- **このパッケージのテストを実行する** — テストアセンブリは、スクリプト定義シンボル `XPTURN_FEEDBACK_TESTS` があるときだけ
+  コンパイルされます（Player Settings の Scripting Define Symbols、または `Assets/csc.rsp` の `-define:XPTURN_FEEDBACK_TESTS`）。
+  パッケージがプロジェクトの `Packages` フォルダーの中にない場合は、`Packages/manifest.json` の `testables` にもパッケージが
+  必要です。PlayMode の実行前に、エディターでもプレイヤーでも、テストが `Assets/` の下に 3 つのフォルダー
+  （`FeedbackTestMaterial`、`FeedbackLinkerAssets`、`FeedbackTestAnimator`）を作り、パッケージのテストシーンをひとつビルド
+  リストに加えます。どちらも実行が終わると削除されます。強制終了した実行はそれらを残し、同じテストの次の実行が削除します。

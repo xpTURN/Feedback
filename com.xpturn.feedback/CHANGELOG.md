@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.5.1] - 2026-12-02
+
+The package's tests compile only in a project that sets the scripting define `XPTURN_FEEDBACK_TESTS`. Requires Unity
+6000.0.85f2 or later; no package dependencies.
+
+### Changed
+- The package's test assemblies compile only with the scripting define `XPTURN_FEEDBACK_TESTS`: a project that embeds
+  the package or copies it under `Assets/` no longer compiles its tests, and running them takes the define besides
+  `testables`.
+
 ## [0.5.0] - 2026-12-01
 
 Text floaters: characters at a fixed interval, turned, stretched, tinted and scattered about a pivot; a play's value

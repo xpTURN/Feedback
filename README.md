@@ -72,7 +72,7 @@ reinstalled.
 ## Install
 
 - In the Package Manager, choose **+ > Add package from git URL…** and enter
-  `https://github.com/xpTURN/Feedback.git?path=/com.xpturn.feedback#v0.5.0`.
+  `https://github.com/xpTURN/Feedback.git?path=/com.xpturn.feedback#v0.5.1`.
 - Or choose **+ > Add package from disk…** and select `package.json` in the `com.xpturn.feedback` folder.
 - Or choose **+ > Add package from tarball…** and select the package's `.tgz`.
 - Or add it to `Packages/manifest.json` (a relative path starts from the `Packages` folder):
@@ -145,7 +145,10 @@ case.
 - **Input System 1.20 and test players** — with Input System 1.20 (1.20.0 and 1.20.1), a non-development player build
   that includes test assemblies fails to compile the Input System package itself (CS0117 errors in its test hooks).
   Use a development build for test players, or leave the test assemblies out of release builds.
-- **Running this package's tests** (`testables`) — before a PlayMode run, in the Editor or in a player, the tests create
-  three folders under `Assets/` (`FeedbackTestMaterial`, `FeedbackLinkerAssets`, `FeedbackTestAnimator`) and add a
-  test scene from the package to the build list; both are removed when the run ends. A run that is killed leaves them;
-  the next run of the same tests removes them.
+- **Running this package's tests** — the test assemblies compile only with the scripting define
+  `XPTURN_FEEDBACK_TESTS` (Scripting Define Symbols in Player Settings, or `-define:XPTURN_FEEDBACK_TESTS` in
+  `Assets/csc.rsp`) and, unless the package is in the project's `Packages` folder, with the package in the manifest's
+  `testables`. Before a PlayMode run, in the Editor or in a player, the tests create three folders under `Assets/`
+  (`FeedbackTestMaterial`, `FeedbackLinkerAssets`, `FeedbackTestAnimator`) and add a test scene from the package to the
+  build list; both are removed when the run ends. A run that is killed leaves them; the next run of the same tests
+  removes them.

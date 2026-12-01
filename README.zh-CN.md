@@ -4,7 +4,7 @@
 
 > 本文档是英文 [README](README.md) 的翻译。如有出入，以英文版为准。
 
-<!-- english: c0ea149662fb -->
+<!-- english: ceca95e9e281 -->
 
 ![在打砖块的 Boss 上播放的反馈 — 暴击、爆炸和屏幕闪光 — 在 Game 视图中预览](com.xpturn.feedback/Documentation~/images/hero.gif)
 
@@ -70,7 +70,7 @@ UniTask 2.5.11 和 Timeline 1.8.13（Unity 6000.6：其内置 Timeline 6.6.0）�
 ## 安装
 
 - 在 Package Manager 中选择 **+ > Add package from git URL…**，然后输入
-  `https://github.com/xpTURN/Feedback.git?path=/com.xpturn.feedback#v0.5.0`。
+  `https://github.com/xpTURN/Feedback.git?path=/com.xpturn.feedback#v0.5.1`。
 - 或选择 **+ > Add package from disk…**，然后选择 `com.xpturn.feedback` 文件夹中的 `package.json`。
 - 或选择 **+ > Add package from tarball…**，然后选择本包的 `.tgz`。
 - 或将其添加到 `Packages/manifest.json`（相对路径从 `Packages` 文件夹开始）：
@@ -134,6 +134,8 @@ TextMesh Pro 的 Essential Resources。
   步骤完整保留，因此仅存在于 AssetBundle 中的类型也不会被剥离。
 - **Input System 1.20 与测试播放器** — 使用 Input System 1.20（1.20.0 和 1.20.1）时，包含测试程序集的非开发播放器构建无法
   编译 Input System 包本身（其测试钩子中的 CS0117 错误）。请对测试播放器使用开发构建，或在发布构建中排除测试程序集。
-- **运行本包的测试**（`testables`）— 在 PlayMode 运行之前，无论在编辑器还是播放器中，测试都会在 `Assets/` 下创建三个文件夹
-  （`FeedbackTestMaterial`、`FeedbackLinkerAssets`、`FeedbackTestAnimator`），并把包中的一个测试场景加入构建列表；运行结束时
-  两者都会被移除。被强制终止的运行会留下它们，同一测试的下一次运行会将其移除。
+- **运行本包的测试** — 测试程序集只在定义了脚本符号 `XPTURN_FEEDBACK_TESTS` 时才会编译（Player Settings 的 Scripting
+  Define Symbols，或 `Assets/csc.rsp` 中的 `-define:XPTURN_FEEDBACK_TESTS`）；若包不在项目的 `Packages` 文件夹中，还需要把包
+  列入 `Packages/manifest.json` 的 `testables`。在 PlayMode 运行之前，无论在编辑器还是播放器中，测试都会在 `Assets/` 下创建
+  三个文件夹（`FeedbackTestMaterial`、`FeedbackLinkerAssets`、`FeedbackTestAnimator`），并把包中的一个测试场景加入构建列表；
+  运行结束时两者都会被移除。被强制终止的运行会留下它们，同一测试的下一次运行会将其移除。

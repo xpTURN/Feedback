@@ -5,14 +5,15 @@
 # For each Unity version a throwaway project is created whose manifest holds only the package (file:),
 # com.unity.test-framework and the built-in modules of that version's dev project (tests/FeedbackTests.<major.minor>, whose
 # editor version must be that version — otherwise the version fails) minus every package named in a
-# Runtime asmdef versionDefine (and minus the modules that depend on those, or UPM would pull them back).
+# Runtime asmdef versionDefine (and minus the modules that depend on those, or UPM would pull them back). Its Assets/csc.rsp
+# is the dev project's, which sets the define XPTURN_FEEDBACK_TESTS that every test assembly needs.
 # Then OptionalAssemblyTests runs there without the DevProject category and the result is checked:
 #   - the editor exits 0 and the log has no "error CS"
 #   - packages-lock.json holds none of the removed packages
 #   - Library/ScriptAssemblies has every unconstrained package assembly and none of the constrained ones (Runtime/, Editor/ and
 #     the sample kit SampleKit/, each at any depth) — the constrained ones checked are named in the result line
 #   - no conditional test assembly of a removed module compiled (a Tests asmdef whose versionDefines name a removed package —
-#     its other constraint, UNITY_INCLUDE_TESTS, always holds)
+#     its other constraints, UNITY_INCLUDE_TESTS and XPTURN_FEEDBACK_TESTS, always hold)
 #   - the filtered tests ran (not zero) and all passed, no fixture failed outside its tests (a OneTimeTearDown failure —
 #     exit 0 and failed 0)
 #
@@ -58,6 +59,7 @@ for version in "${VERSIONS[@]}"; do
   mkdir -p "${project}/Packages" "${project}/Assets" "${project}/ProjectSettings"
   # Without ProjectSettings the editor treats the folder as a new project and replaces the manifest.
   echo "m_EditorVersion: ${version}" > "${project}/ProjectSettings/ProjectVersion.txt"
+  cp "${dev_project}/Assets/csc.rsp" "${project}/Assets/csc.rsp" || { echo "   FAIL no Assets/csc.rsp in the dev project"; failed=1; continue; }
 
   python3 - "${PKG_DIR}" "${dev_project}/Packages/manifest.json" "${contents}/Resources/PackageManager/BuiltInPackages" "${project}" <<'EOF' || { failed=1; continue; }
 import glob, json, os, sys

@@ -19,6 +19,7 @@
     "autoReferenced": false,
     "defineConstraints": [
         "UNITY_INCLUDE_TESTS",
+        "XPTURN_FEEDBACK_TESTS",
         "XPTURN_FEEDBACK_TESTS_PHYSICS"
     ],
     "versionDefines": [

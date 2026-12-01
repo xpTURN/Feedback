@@ -19,6 +19,8 @@ namespace xpTURN.Feedback.Tests.Editor
 
         const string PackageName = "com.xpturn.feedback";
 
+        const string TestsDefine = "XPTURN_FEEDBACK_TESTS";
+
         static readonly string[] AlwaysCompiled =
         {
             "xpTURN.Feedback",
@@ -131,8 +133,31 @@ namespace xpTURN.Feedback.Tests.Editor
             Assert.That(mismatches, Is.Empty);
         }
 
-        // the conditional test assemblies — a define constraint besides UNITY_INCLUDE_TESTS — compile in the dev project. A
-        // versionDefines criterion would miss one whose versionDefines were deleted
+        // every test assembly compiles only with the tests define, so a project without it compiles none — the package embedded
+        // or under Assets/ too. A misspelled constraint drops the assembly without a warning, and a csc.rsp beside an asmdef
+        // takes the place of the project's Assets/csc.rsp for that assembly (the dev projects set the define there)
+        [Test]
+        public void EveryTestAssemblyRequiresTheTestsDefine()
+        {
+            var package = PackageInfo.FindForAssetPath("Packages/" + PackageName);
+            Assert.That(package, Is.Not.Null, PackageName + " is not registered");
+            var paths = Directory.GetFiles(Path.Combine(package.resolvedPath, "Tests"), "*.asmdef", SearchOption.AllDirectories);
+            Assert.That(paths, Is.Not.Empty);
+            var mismatches = new List<string>();
+            foreach (var path in paths)
+            {
+                var asmdef = JsonUtility.FromJson<AsmdefData>(File.ReadAllText(path));
+                var constraints = asmdef.defineConstraints ?? new string[0];
+                if (!constraints.Contains("UNITY_INCLUDE_TESTS") || !constraints.Contains(TestsDefine))
+                    mismatches.Add($"{asmdef.name}: constraints {string.Join(", ", constraints)}");
+                if (File.Exists(Path.Combine(Path.GetDirectoryName(path), "csc.rsp")))
+                    mismatches.Add($"{asmdef.name}: a csc.rsp beside it");
+            }
+            Assert.That(mismatches, Is.Empty);
+        }
+
+        // the conditional test assemblies — a define constraint besides UNITY_INCLUDE_TESTS and the tests define — compile in the
+        // dev project. A versionDefines criterion would miss one whose versionDefines were deleted
         [Test, Category(DevProjectCategory)]
         public void EveryConditionalTestAssemblyExistsInDevProject()
         {
@@ -141,7 +166,7 @@ namespace xpTURN.Feedback.Tests.Editor
             var testsDir = Path.Combine(package.resolvedPath, "Tests");
             var conditional = Directory.GetFiles(testsDir, "*.asmdef", SearchOption.AllDirectories)
                 .Select(path => JsonUtility.FromJson<AsmdefData>(File.ReadAllText(path)))
-                .Where(a => a.defineConstraints != null && a.defineConstraints.Any(c => c != "UNITY_INCLUDE_TESTS"))
+                .Where(a => a.defineConstraints != null && a.defineConstraints.Any(c => c != "UNITY_INCLUDE_TESTS" && c != TestsDefine))
                 .Select(a => a.name)
                 .ToList();
             Assert.That(conditional, Is.Not.Empty, "no conditional test assembly found under " + testsDir);
