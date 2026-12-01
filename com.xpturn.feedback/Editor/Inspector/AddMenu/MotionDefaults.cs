@@ -72,6 +72,14 @@ namespace xpTURN.Feedback.Editor
         internal const float TMPCharacterJitter = 0.05f;
         internal static readonly Vector4 TMPCharacterWave = new Vector4(0f, 0.15f, 0f, 0f);
         internal static readonly Vector4 TMPCharacterOffsetFrom = new Vector4(0f, -1f, 0f, 0f);
+        // a turn in from 30° · a rock of 15° · a tremble of 10° · a tint in from red · a gather from one character away turned
+        // 30° · a spread's breath of 0.15
+        internal const float TMPCharacterTurnFrom = 30f;
+        internal const float TMPCharacterRock = 15f;
+        internal const float TMPCharacterTremble = 10f;
+        internal static readonly Vector4 TMPCharacterTintFrom = new Vector4(1f, 0f, 0f, 1f);
+        internal static readonly Vector4 TMPCharacterSpreadFrom = new Vector4(1f, 30f, 0f, 0f);
+        internal static readonly Vector4 TMPCharacterSpreadWave = new Vector4(0.15f, 0f, 0f, 0f);
 
         // Squash & Stretch in stops (a punch's half stop, a tween's doubling — 1 → 2) · Rotate Around in degrees (a quarter
         // turn to go to, a swing of 30°). A spring's bump keeps the common 30 (a peak near half a stop). Look At, Match
@@ -210,7 +218,8 @@ namespace xpTURN.Feedback.Editor
                     if (IsTMPCharacter(item))
                     {
                         m.m_Params.m_Mode = TweenMode.From;
-                        m.m_Params.m_From = item == typeof(TMPCharacterOffsetItem) ? TMPCharacterOffsetFrom : Vector4.zero;
+                        m.m_Params.m_From = item == typeof(TMPCharacterOffsetItem) ? TMPCharacterOffsetFrom : item == typeof(TMPCharacterRotationItem) ? Vector4.one * TMPCharacterTurnFrom
+                            : item == typeof(TMPCharacterColorItem) ? TMPCharacterTintFrom : item == typeof(TMPCharacterSpreadItem) ? TMPCharacterSpreadFrom : Vector4.zero;
                     }
                     if (item == typeof(GamepadRumbleItem))
                     {
@@ -280,7 +289,8 @@ namespace xpTURN.Feedback.Editor
                 case MotionKind.Oscillate:
                 {
                     var m = new OscillateMotion();
-                    m.m_Params.m_Amplitude = item == typeof(TMPCharacterOffsetItem) ? TMPCharacterWave : audio ? Vector4.one * audioOscillate : sized;
+                    m.m_Params.m_Amplitude = item == typeof(TMPCharacterOffsetItem) ? TMPCharacterWave : item == typeof(TMPCharacterRotationItem) ? Vector4.one * TMPCharacterRock
+                        : item == typeof(TMPCharacterSpreadItem) ? TMPCharacterSpreadWave : audio ? Vector4.one * audioOscillate : sized;
                     return m;
                 }
                 case MotionKind.Blink:
@@ -301,7 +311,7 @@ namespace xpTURN.Feedback.Editor
                 case MotionKind.Wiggle:
                 {
                     var m = new WiggleMotion();
-                    m.m_Params.m_Amplitude = IsTMPCharacter(item) ? Vector4.one * TMPCharacterJitter : sized;
+                    m.m_Params.m_Amplitude = item == typeof(TMPCharacterRotationItem) ? Vector4.one * TMPCharacterTremble : IsTMPCharacter(item) ? Vector4.one * TMPCharacterJitter : sized;
                     return m;
                 }
                 case MotionKind.Spring:
@@ -422,7 +432,7 @@ namespace xpTURN.Feedback.Editor
         static bool IsTMPText(Type item) => item == typeof(TMPFontSizeItem) || item == typeof(TMPCharacterSpacingItem) || item == typeof(TMPWordSpacingItem)
             || item == typeof(TMPLineSpacingItem) || item == typeof(TMPParagraphSpacingItem);
 
-        static bool IsTMPCharacter(Type item) => item == typeof(TMPCharacterOffsetItem) || item == typeof(TMPCharacterScaleItem) || item == typeof(TMPCharacterAlphaItem);
+        static bool IsTMPCharacter(Type item) => typeof(ITMPCharacterStagger).IsAssignableFrom(item);
 
         static bool IsTMPMaterial(Type item) => item == typeof(TMPDilateItem) || item == typeof(TMPSoftnessItem) || item == typeof(TMPOutlineWidthItem)
             || item == typeof(TMPOutlineColorItem) || item == typeof(TMPUnderlayColorItem) || item == typeof(TMPUnderlayOffsetItem);

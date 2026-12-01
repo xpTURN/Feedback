@@ -36,6 +36,20 @@ namespace xpTURN.Feedback
         // the paused plays count
         internal bool IsPlaying => ActiveCount() > 0;
 
+        // the play's own lengths and counts, for the lengths that follow their target's content — a free play and a dry
+        // runtime keep the nominal ones. A backward play reads them for its judge, a forward one once it is accepted (a
+        // refused forward play rebuilds no text)
+        void ReadLengths(bool free)
+        {
+            for (int i = 0; i < m_PlaySkip.Length; i++)
+            {
+                m_Length[i] = -1f;
+                m_PlayCounts[i] = 0;
+                if (!free && !m_Dry && !m_PlaySkip[i] && m_Bindings[i] != null)
+                    m_Length[i] = m_Bindings[i].PlayLength(out m_PlayCounts[i]);
+            }
+        }
+
         int Free()
         {
             PlaybackRecord[] records = m_Records;
@@ -203,6 +217,13 @@ namespace xpTURN.Feedback
 #endif
                 return default;
             }
+            if (args.HasValue && (double.IsNaN(args.Value) || double.IsInfinity(args.Value)))
+            {
+#if DEBUG
+                player.WarnArgument("value " + args.Value);
+#endif
+                return default;
+            }
             // a direction past the last value (the saved enum grows at its end: move this bound with it)
             if (args.HasDirection && (uint)args.Direction > (uint)PlayerDirection.Toggle)
             {
@@ -272,7 +293,8 @@ namespace xpTURN.Feedback
             // saturated total pass the static check)
             if (reverse)
             {
-                m_Program.Resolve(m_Scale, m_PlaySkip, global, delay, m_Judge);
+                ReadLengths(free);
+                m_Program.Resolve(m_Scale, m_PlaySkip, global, delay, m_Judge, m_Length);
                 if (!m_Judge.IsSeekable)
                 {
                     m_Random = random;
@@ -298,8 +320,10 @@ namespace xpTURN.Feedback
             if (index < 0)
                 return default;
             PlaybackRecord record = m_Records[index];
+            if (!reverse)
+                ReadLengths(free);
             // this play's timeline
-            m_Program.Resolve(m_Scale, m_PlaySkip, global, delay, record.Resolved);
+            m_Program.Resolve(m_Scale, m_PlaySkip, global, delay, record.Resolved, m_Length);
             if (m_Replay != null)
                 m_Replay.Resolved.CopyTo(record.Resolved);
             // accepted: what a refused play must leave alone is written now
@@ -320,6 +344,7 @@ namespace xpTURN.Feedback
                 record.Running[i] = false;
                 record.Touched[i] = false;
                 record.Output[i] = 1f;
+                record.Counts[i] = m_PlayCounts[i];
                 record.Turned[i] = false;
                 EffectItem effect = m_Effects[i];
                 if (effect == null || m_PlaySkip[i])
@@ -333,6 +358,7 @@ namespace xpTURN.Feedback
             if (m_Replay != null)
             {
                 Array.Copy(m_Replay.Output, record.Output, record.Output.Length);
+                Array.Copy(m_Replay.Counts, record.Counts, record.Counts.Length);
                 Array.Copy(m_Replay.Turned, record.Turned, record.Turned.Length);
             }
             record.Active = true;
@@ -355,6 +381,9 @@ namespace xpTURN.Feedback
             // the play's place, and the player's — a channel shake measures from it once the player is gone
             record.HasPosition = args.HasPosition;
             record.Position = args.Position;
+            // the value — a shadow's from the play it follows
+            record.HasValue = m_Replay != null ? m_Replay.HasValue : args.HasValue;
+            record.Value = m_Replay != null ? m_Replay.Value : args.Value;
             record.OwnerPlace = m_Transform != null ? m_Transform.position : default;
             // the scheduler's slot. None when the policy's Stopped closed the scheduler: the next entry releases this runtime
             PlaybackHandle handle = m_Scheduler.Add(this, index);
@@ -753,7 +782,7 @@ namespace xpTURN.Feedback
                         position = record.OwnerPlace;
                     }
                     var context = new BeginContext(intensity, ItemSeed(record.Seed, item), e.Occurrence, record.Serial, reverse, seconds, hasPosition, position, record.Sweeping,
-                        endless: record.Resolved.ItemDuration(item) == TimelineTime.Infinite);
+                        endless: record.Resolved.ItemDuration(item) == TimelineTime.Infinite, count: record.Counts[item], hasValue: record.HasValue, value: record.Value);
                     record.Touched[item] = true;
                     if (e.Kind == TimelineEventKind.Fired)
                     {

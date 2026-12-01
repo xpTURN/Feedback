@@ -1,6 +1,6 @@
 {
   "name": "xpturn-feedback",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Game feel feedback with the xpTURN.Feedback Unity package: FeedbackPlayer, presets, playing feedback from C# or UI events, and Unity Timeline.",
   "author": {
     "name": "xpTURN",

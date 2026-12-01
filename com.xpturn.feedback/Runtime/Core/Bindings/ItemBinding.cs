@@ -39,6 +39,15 @@ namespace xpTURN.Feedback
         // the dry slots of another binding of the same item start at this record's start (a Persist's) — false: none kept
         internal virtual bool SeedStart(int record, ItemBinding dry) => false;
 
+        // the play's own length of the item in seconds, before its and the player's random scales, read while the play is
+        // confirmed — a length that follows its target's content (the characters an Interval stagger spreads over); below 0
+        // keeps the nominal one. count: what it read for the play's Begins, 0 for none
+        internal virtual float PlayLength(out int count)
+        {
+            count = 0;
+            return -1f;
+        }
+
         // a dry binding takes a live binding's start of its play for its own record (a Persist's: the start and where its
         // occurrences start — an earlier play's origin the dry one never saw) once both began it — true when taken
         internal virtual bool TakeStart(int record, ItemBinding from, int fromRecord) => false;

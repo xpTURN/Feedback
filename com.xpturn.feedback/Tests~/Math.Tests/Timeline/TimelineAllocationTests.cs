@@ -110,6 +110,7 @@ namespace xpTURN.Feedback.Tests.Timeline
             var resolved = new[] { new ResolvedTimeline(programs[0]), new ResolvedTimeline(programs[1]) };
             var scales = new[] { Scales(programs[0]), Scales(programs[1]) };
             var skips = new[] { Skips(programs[0]), Skips(programs[1]) };
+            var lengths = new[] { Scales(programs[0]), Scales(programs[1]) };
             Assert.That(Allocated(() =>
             {
                 long sum = 0;
@@ -121,6 +122,8 @@ namespace xpTURN.Feedback.Tests.Timeline
                         sum += resolved[k].Total;
                         programs[k].Resolve(scales[k], skips[k], 1.25f, 0.25f, resolved[k]);
                         sum += resolved[k].Total + (resolved[k].IsSeekable ? 1 : 0);
+                        programs[k].Resolve(scales[k], skips[k], 1.25f, 0.25f, resolved[k], lengths[k]);
+                        sum += resolved[k].Total;
                     }
                 }
                 return sum;

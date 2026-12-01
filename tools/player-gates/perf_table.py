@@ -23,6 +23,7 @@ ROWS = [
     ("(x) ui canvas group alpha 1000", "`UI/Canvas Group Alpha`", "Tween", "1,000"),
     ("(x) tmp color 1000", "`UI/Color` on a TextMeshPro text", "Punch", "1,000"),
     ("(x) tmp character offset 1000", "`TMP/Character Offset`", "Oscillate", "1,000"),
+    ("(x) tmp character rotation 1000", "`TMP/Character Rotation`", "Oscillate", "1,000"),
     ("(x) screen flash 1000", "`Screen/Flash`", "Flash", "1,000"),
     ("(x) floating text 1000", "`Screen/Floating Text`", "Set", "1,000"),
     ("(x) postfx weight 1000", "`PostFX/Vignette`", "Oscillate", "1,000"),

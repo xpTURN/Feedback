@@ -28,8 +28,9 @@ namespace xpTURN.Feedback
         [SerializeField] internal bool m_PassIntensity;
         [SerializeField] internal bool m_PassDirection;
         [SerializeField] internal bool m_PassPosition;
+        [SerializeField] internal bool m_PassValue;
 
-        internal static NestedPlay Default => new NestedPlay { m_Wait = true, m_PassIntensity = true, m_PassDirection = true, m_PassPosition = true };
+        internal static NestedPlay Default => new NestedPlay { m_Wait = true, m_PassIntensity = true, m_PassDirection = true, m_PassPosition = true, m_PassValue = true };
 
         // an open item's length — its time limit, else +∞
         internal static float OpenLength(float timeout) => timeout > 0f && timeout < float.PositiveInfinity ? timeout : float.PositiveInfinity;

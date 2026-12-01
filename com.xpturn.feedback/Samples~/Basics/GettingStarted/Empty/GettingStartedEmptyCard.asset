@@ -14,7 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: xpTURN.Feedback.Samples::xpTURN.Feedback.Samples.SampleCard
   Title: Getting Started (Empty)
   Try: "1. Select 'Body' (under 'Hero') and add a Feedback Player \u2014 or drag
-    the Jump preset (Packages > xpTURN.Feedback > Presets) onto it.\n2. In the player,
+    the Jump preset (Packages > xpTURN.Feedback > Presets) onto it and press Unlink
+    and Copy.\n2. In the player,
     click Add, type 'punch' and pick Transform/Scale/Punch \u2014 its target is the
     Body itself.\n3. Press the player's \u25B6 to see it in edit mode; change the
     amplitude and play it again.\n4. Select 'Hero' and drag the player into its Jump

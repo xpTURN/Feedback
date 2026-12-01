@@ -1,9 +1,9 @@
 # Feedback reference
 
-Every feedback in the Add menu, by group: <!-- gen:count:feedbacks -->173<!-- /gen:count:feedbacks --> feedbacks —
-<!-- gen:count:targets -->157<!-- /gen:count:targets --> targets that take motions, in
-<!-- gen:count:combinations -->467<!-- /gen:count:combinations --> combinations, and the actions and flow items that act
-once when they are reached. The Add menu lists them as <!-- gen:count:leaves -->483<!-- /gen:count:leaves --> entries,
+Every feedback in the Add menu, by group: <!-- gen:count:feedbacks -->177<!-- /gen:count:feedbacks --> feedbacks —
+<!-- gen:count:targets -->161<!-- /gen:count:targets --> targets that take motions, in
+<!-- gen:count:combinations -->477<!-- /gen:count:combinations --> combinations, and the actions and flow items that act
+once when they are reached. The Add menu lists them as <!-- gen:count:leaves -->493<!-- /gen:count:leaves --> entries,
 one for each target and motion and one for each action. Each group's table is made from the package itself; the notes
 under it say what to know before you use the group.
 
@@ -244,6 +244,9 @@ under it say what to know before you use the group.
 - `Skip()` on a play that waits on its child stops it — it ends Stopped; skipping the parent ends the waited child with
   Complete.
 - A waiting item in the background does not wait — the list's end ends it (FB-O07).
+- `Flow/Play Player`, `Flow/Player Chain` and `Flow/Random Player` hand the play's value (`PlayArgs.WithValue`) to the
+  plays they start under **Pass The Value** (on by default), and `Flow/Player Control`'s Play and Play Backward hand it
+  always; a value means something only to a feedback that reads it.
 
 ## GameObject
 
@@ -507,9 +510,13 @@ under it say what to know before you use the group.
 | Feedback | Motions | Value | Category | Preview | Needs | Description |
 |---|---|---|---|---|---|---|
 | `TMP/Character Alpha` | Tween · Oscillate | Float | — | Full | uGUI | Fades a text's characters one by one. |
+| `TMP/Character Color` | Tween · Oscillate | Color | — | Full | uGUI | Tints a text's characters one by one. |
 | `TMP/Character Offset` | Tween · Oscillate · Wiggle | Vector2 | Motion | Full | uGUI | Moves a text's characters one by one. |
+| `TMP/Character Rotation` | Tween · Oscillate · Wiggle | Float | Motion | Full | uGUI | Turns a text's characters one by one. |
 | `TMP/Character Scale` | Tween · Oscillate · Wiggle | Float | Motion | Full | uGUI | Scales a text's characters one by one. |
+| `TMP/Character Scale XY` | Tween · Oscillate · Wiggle | Vector2 | Motion | Full | uGUI | Stretches a text's characters one by one. |
 | `TMP/Character Spacing` | Tween · Punch · Oscillate · Spring · Bounce | Float | — | Full | uGUI | Spreads a text's characters. |
+| `TMP/Character Spread` | Tween · Oscillate | Vector2 | Motion | Full | uGUI | Scatters a text's characters one by one. |
 | `TMP/Count To` | Tween | Float | — | Full | uGUI | Counts a number in a text from one value to another. |
 | `TMP/Dilate` | Tween · Flash · Oscillate · Spring | Float | — | Full | uGUI | Thickens a text's face. |
 | `TMP/Font Size` | Tween · Punch · Spring · Bounce | Float | — | Full | uGUI | Changes a text's size. |
@@ -532,16 +539,49 @@ under it say what to know before you use the group.
 - With Auto Size on, `TMP/Font Size` does nothing — FB-P06.
 - `TMP/Count To` formats with `{0:…}` and only `0 # , .`; its numbers are doubles, clamped at ±7.9e27 and shown exact to
   15 significant digits. It allocates nothing in a player.
+- `TMP/Count To` with **To Source** Play Value counts to the play's value (`PlayArgs.WithValue`) — a damage number to the
+  hit's damage — and to **To** when the play has none (the inspector's preview, a Timeline clip, a plain `Play()`). Two
+  plays at once on one Count To both count to the value of the one that started last. With a Character feedback's
+  Interval, set the text to the final number before the play, or give it **Characters**: the play counts the characters
+  the text shows when it starts.
 - `UI/Texture Offset` and `UI/Texture Scale` refuse a TMP text; `UI/Material` on one is taken but never drawn.
-- **Stagger** spreads `TMP/Character Alpha`, `TMP/Character Offset` and `TMP/Character Scale` over the characters. Under
-  a Tween it is a share of the item, and every character ends inside it; under Oscillate it is turns of the wave — an
-  item shorter than one turn spreads over the item instead; Wiggle ignores it.
+- **Stagger** spreads the Character feedbacks over the characters. Under a Tween it is a share of the item, and every
+  character ends inside it; under Oscillate it is turns of the wave — an item shorter than one turn spreads over the item
+  instead; Wiggle ignores it.
+- **Stagger Mode** Interval gives each character the item's Duration, one **Interval** after the one before — the same
+  spacing for two characters or seven. The item runs Duration + (characters − 1) × Interval: a play counts the text's
+  characters when it starts (spaces included, a text set in the same frame as it is, not one a `TMP/Set Text` of the
+  same play sets), and the inspector's preview with **Unconditional** on, a Timeline clip and a text that is inactive
+  or outside a canvas when it plays use **Characters** instead. Characters added during a play move with the last one,
+  and its repeats keep the count it started with. Every motion runs on the
+  character's own time, Wiggle too: a character waits at the motion's start before its turn and holds its end after — give
+  an Oscillate or a Wiggle a Fade Out to end at rest.
+- **Pivot** is the point of each character's quad that `TMP/Character Scale`, `TMP/Character Scale XY` and
+  `TMP/Character Rotation` scale or turn it about: (0, 0) its bottom left, (1, 1) its top right, the centre by default,
+  and a point outside the quad works too. The quad is TMP's own, so an italic or `<rotate>` character's pivot leans with
+  it; quads end at different heights (a g, a comma), so a bottom pivot lines up digits but not every character. Scale
+  XY's X and Y are the text's axes.
+- Scales and turns on one character apply in the order they started, each about its own pivot: items that start in the
+  same frame in the list's order, players in the order they were played, and an item's Delay counts from the item before
+  it (With Previous). Moves — Character Offset and a spread's distance — come after them, so a turn does not turn an
+  offset. A Tween's end keeps its pivot, a Spread's its shape, through the text's rebuilds; the next Tween on that
+  channel starts from that value about its own pivot, so from another pivot the character moves when it starts.
+- `TMP/Character Color` multiplies each character's red, green and blue — the rich text's colours and the vertex
+  gradient stay under it — rounded and capped at white, so a value above 1 brightens a coloured character; the alpha is
+  `TMP/Character Alpha`'s. It rebuilds no mesh.
+- `TMP/Character Spread` moves each character X character sizes and turns it Y degrees about its centre. Scatter takes
+  each character's direction and the side it turns to from **Seed**, the same shape every play; Alternate moves the
+  first character from the left down and the next up by X × **Alternate Ratio**, without turning. Its Tween gathers the
+  characters in by default; for a burst, a Tween To with a Fade.
 - A Character Tween's end stays through the text's rebuilds. Character offsets of several items and players on one text
   add up; of two Tweens on one channel, the latest wins. A change in the character count moves the shares, and the cost
   grows with characters × effects.
+- A Hold that stops a Character Tween before its end — `Stop`, or another play under **Restart** — leaves every
+  character at the item's value at that moment: the stagger ends there, and the characters ahead and behind take that
+  one value.
 - After the text changes, `TMP/Reveal` is one frame behind; of two Reveals on one text, the later write wins.
-- Without TextMesh Pro's Essential Resources in the project, `TMP/Count To` and the three Character feedbacks are
-  refused when the player prepares.
+- Without TextMesh Pro's Essential Resources in the project, `TMP/Count To` and the Character feedbacks are refused
+  when the player prepares.
 
 ## Time
 

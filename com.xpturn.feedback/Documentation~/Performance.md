@@ -8,7 +8,7 @@ player does allocate — when it prepares, for one — is in [Concepts](Concepts
 ## What no allocation covers
 
 In a development player, every combination of a target and a motion the package registers —
-<!-- gen:count:combinations -->467<!-- /gen:count:combinations --> of them — went through two cycles: play, pause, seek,
+<!-- gen:count:combinations -->477<!-- /gen:count:combinations --> of them — went through two cycles: play, pause, seek,
 resume, skip, play backward and stop in each stop mode; play with a listener, skip and stop with Complete. None
 allocated. Lists that mix waits, loops and signals went through the same: playing forward with a signal, a wait running
 out, skipping, playing backward, seeking and stopping, and loops of no length.
@@ -44,29 +44,30 @@ with nothing playing.
 
 | Feedback | Motion | Players | Per play (ns) | Frame allocation |
 |---|---|---:|---:|---:|
-| `Transform/Position` | Punch | 100 | 302 ~ 331 | 0 B |
-| `Transform/Position` | Punch | 1,000 | 315 ~ 352 | 0 B |
-| `Transform/Position` | Punch | 5,000 | 621 ~ 740 | 0 B |
-| `Transform/Position` in a `MotionDriver` | Oscillate | 1,000 | 147 ~ 168 | 0 B |
-| `Camera/Shake` | Shake | 1,000 | 632 ~ 639 | 0 B |
-| `Renderer/Material Color` (property block) | Flash | 1,000 | 732 ~ 995 | 0 B |
-| `Renderer/Material Float` | Oscillate | 1,000 | 962 ~ 1,342 | 0 B |
-| `Renderer/Sprite Color` | Flash | 1,000 | 347 ~ 362 | 0 B |
-| `Light/Intensity` | Shake | 1,000 | 373 ~ 475 | 0 B |
-| `Light 2D/Intensity` | Oscillate | 1,000 | 260 ~ 282 | 0 B |
-| `UI/Color` | Punch | 1,000 | 573 ~ 720 | 0 B |
-| `UI/Canvas Group Alpha` | Tween | 1,000 | 897 ~ 1,104 | 0 B |
-| `UI/Color` on a TextMeshPro text | Punch | 1,000 | 809 ~ 934 | 0 B |
-| `TMP/Character Offset` | Oscillate | 1,000 | 1,792 ~ 2,165 | 0 B |
-| `Screen/Flash` | Flash | 1,000 | 338 ~ 344 | 0 B |
-| `Screen/Floating Text` | Set | 1,000 | 539 ~ 653 | 0 B |
-| `PostFX/Vignette` | Oscillate | 1,000 | 404 ~ 419 | 0 B |
-| `Cinemachine/Lens FOV` | Punch | 1,000 | 252 ~ 256 | 0 B |
-| `Cinemachine/Impulse` | — | 1,000 | 186 ~ 192 | 0 B |
-| `Animation/Float Parameter` | Tween | 1,000 | 484 ~ 542 | 0 B |
-| `Particles/Emission Rate` | Flash | 1,000 | 411 ~ 413 | 0 B |
-| `Haptics/Gamepad Rumble` | Curve | 1,000 | 194 ~ 197 | 0 B |
-| (the scheduler alone) | — | 1,000 | 4 | 0 B |
+| `Transform/Position` | Punch | 100 | 343 ~ 400 | 0 B |
+| `Transform/Position` | Punch | 1,000 | 634 ~ 653 | 0 B |
+| `Transform/Position` | Punch | 5,000 | 752 ~ 840 | 0 B |
+| `Transform/Position` in a `MotionDriver` | Oscillate | 1,000 | 184 ~ 225 | 0 B |
+| `Camera/Shake` | Shake | 1,000 | 645 ~ 794 | 0 B |
+| `Renderer/Material Color` (property block) | Flash | 1,000 | 831 ~ 1,075 | 0 B |
+| `Renderer/Material Float` | Oscillate | 1,000 | 1,157 ~ 1,487 | 0 B |
+| `Renderer/Sprite Color` | Flash | 1,000 | 604 ~ 607 | 0 B |
+| `Light/Intensity` | Shake | 1,000 | 628 ~ 633 | 0 B |
+| `Light 2D/Intensity` | Oscillate | 1,000 | 372 ~ 391 | 0 B |
+| `UI/Color` | Punch | 1,000 | 957 ~ 972 | 0 B |
+| `UI/Canvas Group Alpha` | Tween | 1,000 | 1,310 ~ 1,477 | 0 B |
+| `UI/Color` on a TextMeshPro text | Punch | 1,000 | 970 ~ 1,071 | 0 B |
+| `TMP/Character Offset` | Oscillate | 1,000 | 2,396 ~ 2,683 | 0 B |
+| `TMP/Character Rotation` | Oscillate | 1,000 | 2,464 ~ 2,846 | 0 B |
+| `Screen/Flash` | Flash | 1,000 | 478 ~ 488 | 0 B |
+| `Screen/Floating Text` | Set | 1,000 | 684 ~ 774 | 0 B |
+| `PostFX/Vignette` | Oscillate | 1,000 | 466 ~ 528 | 0 B |
+| `Cinemachine/Lens FOV` | Punch | 1,000 | 273 ~ 329 | 0 B |
+| `Cinemachine/Impulse` | — | 1,000 | 277 ~ 288 | 0 B |
+| `Animation/Float Parameter` | Tween | 1,000 | 617 ~ 719 | 0 B |
+| `Particles/Emission Rate` | Flash | 1,000 | 636 ~ 642 | 0 B |
+| `Haptics/Gamepad Rumble` | Curve | 1,000 | 243 ~ 262 | 0 B |
+| (the scheduler alone) | — | 1,000 | 6 ~ 12 | 0 B |
 
 ## How it was measured
 

@@ -96,6 +96,10 @@ namespace xpTURN.Feedback
         // judgment would take our offset on them as the new base)
         protected virtual bool JudgesByComponent => false;
 
+        // Revert's judgment that the value read is still the last write — its bits. A slot whose property the engine rewrites
+        // in other bits judges by a value it reads back unchanged
+        protected virtual bool StillWritten(in T read, in T written) => default(TOps).BitEquals(read, written);
+
         protected virtual T Offset(in T v, in T o, LayerSpace space)
             => m_Composition == Composition.Multiplicative ? default(TOps).MulOffset(v, o) : default(TOps).Add(v, o);
 
@@ -269,7 +273,8 @@ namespace xpTURN.Feedback
                 return;
             m_Pending = false;
             T cur = Current();
-            if (JudgesByComponent && !default(TOps).BitEquals(cur, m_Written))
+            bool ours = IsDry ? default(TOps).BitEquals(cur, m_Written) : StillWritten(in cur, in m_Written);
+            if (JudgesByComponent && !ours)
             {
                 Vector4 c = default(TOps).ToVector4(cur), w = default(TOps).ToVector4(m_Written), b = default(TOps).ToVector4(m_Base);
                 for (int i = 0; i < 4; i++)
@@ -281,7 +286,7 @@ namespace xpTURN.Feedback
                 PutBack(m_Base);
                 m_Reverted = false;
             }
-            else if (default(TOps).BitEquals(cur, m_Written))
+            else if (ours)
             {
                 PutBack(m_Base);
                 if (m_Renormalizes)

@@ -75,7 +75,7 @@ namespace xpTURN.Feedback.Editor
                         && !(item is AnimatorParameterItem) && !(item is AnimatorStateItem)
                         && !(item is RigidbodyForceItem) && !(item is RigidbodyExplosionItem) && !(item is RigidbodyVelocityItem)
                         && !(item is Rigidbody2DForceItem) && !(item is Rigidbody2DVelocityItem)
-                        && !(item is TMPCharacterOffsetItem) && !(item is TMPCharacterScaleItem) && !(item is TMPCharacterAlphaItem)
+                        && !(item is ITMPCharacterStagger)
                         && !(item is CustomEffectItem)
                         && !TargetChecks.Global(item.GetType()) && t.m_Target.m_Mode != TargetRefMode.Channel;
                 case "m_ComponentIndex":
@@ -116,6 +116,17 @@ namespace xpTURN.Feedback.Editor
                 case "m_Interpolation":
                     // read by Tween only
                     return item is RotationItem r && r.m_Motion is TweenMotion;
+                // a Character item's stagger: a share — or an interval and the count its length is set by
+                case "m_Stagger":
+                    return !(item is ITMPCharacterStagger share) || share.StaggerMode == TMPStaggerMode.Share;
+                case "m_Interval":
+                case "m_Characters":
+                    return !(item is ITMPCharacterStagger interval) || interval.StaggerMode == TMPStaggerMode.Interval;
+                // a Spread's pattern reads its own: a scatter's seed, an alternation's ratio
+                case "m_Seed":
+                    return !(item is TMPCharacterSpreadItem scatter) || scatter.m_Pattern == TMPSpreadPattern.Scatter;
+                case "m_AlternateRatio":
+                    return !(item is TMPCharacterSpreadItem alternate) || alternate.m_Pattern == TMPSpreadPattern.Alternate;
             }
             return true;
         }
@@ -169,6 +180,11 @@ namespace xpTURN.Feedback.Editor
             || field == "m_Intensity" || field == "m_Category" || field == "m_DirectWrite" || field == "m_PlayDirection";
 
         // a name other than the field's own — null keeps the field's
+        // an item field's name — Label's, and a Count To's To under Play Value (read only for a play without a value; its Tween's
+        // own To keeps its name)
+        internal static string FieldLabel(FeedbackItem item, string field)
+            => field == "m_To" && item is TMPCountToItem count && count.m_ToSource == TMPCountSource.PlayValue ? "To (without a play value)" : Label(item, field);
+
         internal static string Label(FeedbackItem item, string field)
         {
             switch (field)
@@ -194,6 +210,10 @@ namespace xpTURN.Feedback.Editor
                     return item is ParticleEmitItem ? "Count (× the play's intensity)" : null;
                 case "m_Transition":
                     return item is AnimatorStateItem ? "Transition (s · 0 = Play)" : null;
+                case "m_Interval":
+                    return item is ITMPCharacterStagger ? "Interval (s)" : null;
+                case "m_Characters":
+                    return item is ITMPCharacterStagger ? "Characters (sets the length)" : null;
                 case "m_Offset":
                     return item is AnimatorStateItem ? "Start (s)" : item is RigidbodyExplosionItem ? "Offset (target's local)" : null;
                 case "m_Layer":
@@ -230,6 +250,8 @@ namespace xpTURN.Feedback.Editor
                     return "Backward When Played Backward";
                 case "m_Play.m_PassPosition":
                     return "Pass The Position";
+                case "m_Play.m_PassValue":
+                    return "Pass The Value";
                 case "m_DevelopmentOnly":
                     return item is DebugItem ? "Development Builds Only" : null;
                 case "m_Value":

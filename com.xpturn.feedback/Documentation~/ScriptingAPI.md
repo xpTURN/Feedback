@@ -21,9 +21,9 @@ Every type is in the `xpTURN.Feedback` namespace, and four rules hold for all of
 ## Playing
 
 A `FeedbackPlayer` plays its list of feedback items. Each `Play` starts one play and returns the `PlaybackHandle` that
-names it; `PlayArgs` carry what changes from play to play — strength, place, random seed, direction and a listener. A
-play ends once, for one `PlaybackEnd` reason, which an `IPlaybackListener` and an awaited `FeedbackPlayer.PlayAsync`
-report; the player's `Completed` and `Stopped` events tell the two most common ends.
+names it; `PlayArgs` carry what changes from play to play — strength, place, random seed, direction, a listener and a
+value. A play ends once, for one `PlaybackEnd` reason, which an `IPlaybackListener` and an awaited
+`FeedbackPlayer.PlayAsync` report; the player's `Completed` and `Stopped` events tell the two most common ends.
 
 ### FeedbackPlayer
 
@@ -210,22 +210,24 @@ public class LevelExit : MonoBehaviour
 ### PlayArgs
 
 <!-- gen:api:xpTURN.Feedback.PlayArgs -->
-What one Play carries — intensity, seed, position, direction, listener, preset and Variant key; default is a play at intensity 1 of the list the player picks — its VariantKey's, else its own — with the player's own settings.
+What one Play carries — intensity, seed, position, direction, listener, preset, Variant key and value; default is a play at intensity 1 of the list the player picks — its VariantKey's, else its own — with the player's own settings.
 
 | Member | Description |
 |---|---|
-| `static PlayArgs Default { get; }` | The default play: intensity 1, no seed, no position, the player's direction, no listener, no preset and no Variant key — the list the player's VariantKey picks, else the player's list. |
+| `static PlayArgs Default { get; }` | The default play: intensity 1, no seed, no position, the player's direction, no listener, no preset, no Variant key and no value — the list the player's VariantKey picks, else the player's list. |
 | `PlayerDirection Direction { get; }` | The play's direction, when `PlayArgs.HasDirection` is true; Toggle reads and turns the player's own toggle. |
 | `bool HasDirection { get; }` | True when a direction is set; without one the player's own direction applies. |
 | `bool HasPlayerList { get; }` | True when the play plays the player's list whatever its VariantKey. |
 | `bool HasPosition { get; }` | True when a position is set. |
 | `bool HasPreset { get; }` | True when a preset is set. |
 | `bool HasSeed { get; }` | True when a seed is set. |
+| `bool HasValue { get; }` | True when a value is set. |
 | `float Intensity { get; }` | The play's intensity; 1 unless set. |
 | `IPlaybackListener Listener { get; }` | The listener that hears the play's end — hooked before the play starts, so a play that ends inside Play is heard too; null for none. |
 | `Vector3 Position { get; }` | The play's position, when `PlayArgs.HasPosition` is true. |
 | `FeedbackPreset Preset { get; }` | The preset the play plays, when `PlayArgs.HasPreset` is true. |
 | `uint Seed { get; }` | The seed of the play's random parts, when `PlayArgs.HasSeed` is true. |
+| `double Value { get; }` | The play's value, when `PlayArgs.HasValue` is true — the feedbacks that read one say what it is: TMP/Count To counts to it. |
 | `string VariantKey { get; }` | The alias the play picks among the player's lists; empty when none is set. |
 | `PlayArgs WithDirection(PlayerDirection direction)` | A copy with the direction set; a value that is not a defined direction makes Play refuse it. |
 | `PlayArgs WithIntensity(float intensity)` | A copy with the intensity set. |
@@ -234,6 +236,7 @@ What one Play carries — intensity, seed, position, direction, listener, preset
 | `PlayArgs WithPosition(Vector3 position)` | A copy with the position set. |
 | `PlayArgs WithPreset(FeedbackPreset preset)` | A copy that plays `preset` — the player's linked preset or one of its Variants — instead of the player's list; null names no preset — the list the player's VariantKey picks, else the player's list. |
 | `PlayArgs WithSeed(uint seed)` | A copy with the seed set. |
+| `PlayArgs WithValue(double value)` | A copy with the value set; a value that is not finite makes Play refuse it. |
 | `PlayArgs WithVariant(string alias)` | A copy that plays the player's list whose alias is `alias` — ahead of a preset set, which plays when no list has the alias; null or empty sets none. |
 <!-- /gen:api:xpTURN.Feedback.PlayArgs -->
 
@@ -875,8 +878,10 @@ A bar that moves to a value with a delayed decrease bar, a delayed increase bar 
 | `event Action<ProgressBar> Bumped` | Raised when a change bumps the bar. |
 | `event Action<ProgressBar> MoveEnded` | Raised when every bar has reached the value and a bump has settled. |
 | `event Action<ProgressBar> MoveStarted` | Raised when the bars start moving toward a new value. |
+| `ProgressBarSettings Settings { get; set; }` | The bar's moves and delays, read and written as one; a change applies from the next move. |
 | `float Value { get; }` | The value the bar moves toward, 0 to 1. |
 | `void SetValue(float value, bool animate = true)` | Moves the bar to `value`, clamped to 0 to 1, with its delays and bump; without `animate`, or while it does not run, it shows the value at once. |
+| `void SetValue(float value, in ProgressBarSettings settings)` | Moves the bar to `value`, clamped to 0 to 1, with the times, eases and delays of `settings` for this move only; while it does not run, it shows the value at once. |
 | `void SetValueImmediate(float value)` | Shows `value`, clamped to 0 to 1, on every bar at once. |
 <!-- /gen:api:xpTURN.Feedback.ProgressBar -->
 
@@ -888,6 +893,13 @@ or **Anchor** — and **From** the side it grows from. Call `SetValue` from your
 **Bump On Decrease** scale the bar along the **Bump Scale** curve for **Bump Duration**, and **Text** shows the value
 times **Text Multiplier** with **Format**. The bars move in the Update stage.
 
+Each move has a time and an ease, paired with the delays: **Move Duration** and **Move Ease** for the moves made at
+once — the foreground on a loss — **Decrease Move Duration** and **Decrease Move Ease** for the decrease bar's after
+**Decrease Delay**, and **Increase Move Duration** and **Increase Move Ease** for the foreground's after
+**Increase Delay**; a delayed move's time below 0 takes **Move Duration**, as a new bar's do. `Settings` reads and
+writes them and the delays as one [`ProgressBarSettings`](#progressbarsettings), and `SetValue(value, settings)` moves
+with its own for that move only — a heavy hit can drain slower than a light one.
+
 **Notes**
 
 - With **Fill Amount**, the image's own fill method and origin decide the direction and **From** is ignored; the bar
@@ -897,8 +909,85 @@ times **Text Multiplier** with **Format**. The bars move in the Update stage.
 - It runs in Play mode while enabled, on unscaled time by default (**Unscaled** — capped by the settings'
   **Maximum Unscaled Delta**); with **Unscaled** off it follows `Time.deltaTime`. Outside Play mode `SetValue` shows the
   value at once.
+- With **Follow Base Scale** as well, it runs on unscaled time times `FeedbackTimeScale.BaseScale`: a hit stop or slow
+  motion does not slow it, the game's pause stops it — the delays and the bump too. Without **Unscaled** it is ignored.
+- A move takes its time and ease when it starts: a change through the fields or `Settings` during a move applies from
+  the next one.
+- The bars under another — the increase bar on a loss, the decrease bar on a gain — move at once with **Move Duration**
+  and **Move Ease**, hidden by the bar above; on a gain the increase bar shows the value at once.
+- An ease that passes its end (Back, Elastic) passes the value and stops at the bar's ends. **Custom** moves linearly —
+  a bar has no curve to draw — and **Steps** in 4 steps.
 - In a project without TextMesh Pro's Essential Resources, a bar with a **Text** logs a warning in the Editor and
   development builds.
+
+### ProgressBarSettings
+
+<!-- gen:api:xpTURN.Feedback.ProgressBarSettings -->
+How a ProgressBar's bars move to a new value — the moves made at once, the move after each delay and the two delays; default is all zeros (every move at once, no delay), so start from Default or a bar's Settings.
+
+| Member | Description |
+|---|---|
+| `float DecreaseDelay` | Seconds the decrease bar keeps a loss before it follows. |
+| `float DecreaseMoveDuration` | Seconds of the decrease bar's move after the decrease delay; below 0 it takes MoveDuration. |
+| `EaseType DecreaseMoveEase` | The ease of the decrease bar's move after the decrease delay. |
+| `float IncreaseDelay` | Seconds the foreground waits on a gain before it follows. |
+| `float IncreaseMoveDuration` | Seconds of the foreground's move after the increase delay, on a gain; below 0 it takes MoveDuration. |
+| `EaseType IncreaseMoveEase` | The ease of the foreground's move after the increase delay. |
+| `float MoveDuration` | Seconds of the moves made at once — the foreground on a loss. |
+| `EaseType MoveEase` | The ease of the moves made at once. |
+| `static ProgressBarSettings Default { get; }` | A new bar's settings: 0.25 s Linear moves, at once and after each delay, and 0.5 s delays. |
+<!-- /gen:api:xpTURN.Feedback.ProgressBarSettings -->
+
+A ProgressBar's moves and delays as one value: read a bar's `Settings`, change what you need and pass it to
+`SetValue(value, settings)` for one move, or assign it back. `default` is all zeros — every move at once and no delay —
+so start from `ProgressBarSettings.Default` or a bar's `Settings`. It is serializable: a field of it in your own
+component keeps a move per kind of hit.
+
+### EaseType
+
+<!-- gen:api:xpTURN.Feedback.EaseType -->
+How a value goes from 0 to 1 — a family's In starts slowly, Out ends slowly and In Out does both; the motion reference's ease table shows each.
+
+| Value | Description |
+|---|---|
+| `Linear = 0` | An even pace. |
+| `SineIn = 1` | The gentlest curve; starts slowly. |
+| `SineOut = 2` | The gentlest curve; ends slowly. |
+| `SineInOut = 3` | The gentlest curve; slow at both ends. |
+| `QuadIn = 4` | A little stronger than Sine; starts slowly. |
+| `QuadOut = 5` | A little stronger than Sine; ends slowly. |
+| `QuadInOut = 6` | A little stronger than Sine; slow at both ends. |
+| `CubicIn = 7` | Stronger than Quad; starts slowly. |
+| `CubicOut = 8` | Stronger than Quad; ends slowly. |
+| `CubicInOut = 9` | Stronger than Quad; slow at both ends. |
+| `QuartIn = 10` | Stronger than Cubic; starts slowly. |
+| `QuartOut = 11` | Stronger than Cubic; ends slowly. |
+| `QuartInOut = 12` | Stronger than Cubic; slow at both ends. |
+| `QuintIn = 13` | The strongest of the power curves; starts slowly. |
+| `QuintOut = 14` | The strongest of the power curves; ends slowly. |
+| `QuintInOut = 15` | The strongest of the power curves; slow at both ends. |
+| `ExpoIn = 16` | Almost still at the start, fast at the end. |
+| `ExpoOut = 17` | Fast at the start, almost still at the end. |
+| `ExpoInOut = 18` | Almost still at both ends, fast in the middle. |
+| `CircIn = 19` | A quarter circle; a sharp turn at the end. |
+| `CircOut = 20` | A quarter circle; a sharp turn at the start. |
+| `CircInOut = 21` | Two quarter circles; a sharp turn in the middle. |
+| `BackIn = 22` | Pulls back before it goes. |
+| `BackOut = 23` | Goes past the end and comes back. |
+| `BackInOut = 24` | Pulls back before it goes and goes past the end. |
+| `ElasticIn = 25` | Rings like a spring about the start. |
+| `ElasticOut = 26` | Rings like a spring about the end. |
+| `ElasticInOut = 27` | Rings like a spring about both ends. |
+| `BounceIn = 28` | Bounces at the start, like a dropped ball backwards. |
+| `BounceOut = 29` | Bounces at the end, like a dropped ball. |
+| `BounceInOut = 30` | Bounces at both ends. |
+| `Custom = 31` | Follows a curve you draw; where no curve is drawn, as in a Progress Bar, Linear. |
+| `Steps = 32` | Jumps in even steps (4 unless set) and holds between them; the last jump lands at the end. |
+<!-- /gen:api:xpTURN.Feedback.EaseType -->
+
+The ease of a [`ProgressBarSettings`](#progressbarsettings) move — the motion reference's [ease table](Motions.md#eases)
+shows each curve and its parameters; a Progress Bar takes the defaults. It is in the `xpTURN.Feedback.Math` assembly: an
+assembly definition whose code names it references that assembly too.
 
 ### FeedbackUITrigger
 

@@ -49,6 +49,9 @@ namespace xpTURN.Feedback
         readonly TimelineSample m_Sample;
         // a play's inputs while it is confirmed, and what the accepted plays left — a refused play writes none of them
         readonly float[] m_Scale;
+        // the lengths and counts the bindings' PlayLength read for the play being accepted
+        readonly float[] m_Length;
+        readonly int[] m_PlayCounts;
         readonly bool[] m_PlaySkip;
         readonly double[] m_ItemLastPlay;
         readonly int[] m_ItemPlays;
@@ -135,6 +138,8 @@ namespace xpTURN.Feedback
                 m_Flashes[i] = m_Category[i] == FeedbackCategory.Flash || e.Flashes;
             }
             m_Scale = new float[count];
+            m_Length = new float[count];
+            m_PlayCounts = new int[count];
             m_PlaySkip = new bool[count];
             m_ItemLastPlay = new double[count];
             m_ItemPlays = new int[count];

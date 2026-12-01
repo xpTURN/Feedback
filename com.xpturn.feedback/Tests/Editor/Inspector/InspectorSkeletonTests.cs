@@ -230,7 +230,7 @@ namespace xpTURN.Feedback.Tests.Editor
             Assert.That(counts[0], Is.GreaterThan(0));
             Assert.That(counts[1], Is.EqualTo(0));
             Assert.That(counts[2], Is.EqualTo(2));
-            Assert.That(full.m_Items.Count, Is.EqualTo(173));
+            Assert.That(full.m_Items.Count, Is.EqualTo(177));
             Assert.That(m_Errors, Is.Empty);
         }
 

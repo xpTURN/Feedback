@@ -781,7 +781,7 @@ namespace xpTURN.Feedback.Tests
                 + (FeedbackImplementations.RegisteredTypes.Contains(typeof(Rigidbody2DForceItem)) ? 2 : 0)
                 + (FeedbackImplementations.RegisteredTypes.Contains(typeof(Light2DIntensityItem)) ? 10 : 0) + 16
                 + (FeedbackImplementations.RegisteredTypes.Contains(typeof(GraphicColorItem)) ? 37 : 0) + (FeedbackImplementations.RegisteredTypes.Contains(typeof(VideoPlayerControlItem)) ? 1 : 0)
-                + (FeedbackImplementations.RegisteredTypes.Contains(typeof(TMPFontSizeItem)) ? (ModuleFixtures.SkipInEditor(typeof(TMPCountToItem)) ? 69 : 70) : 0)
+                + (FeedbackImplementations.RegisteredTypes.Contains(typeof(TMPFontSizeItem)) ? (ModuleFixtures.SkipInEditor(typeof(TMPCountToItem)) ? 79 : 80) : 0)
                 + (FeedbackImplementations.RegisteredTypes.Contains(typeof(ScreenFlashItem)) ? 4 : 0)
                 + (FeedbackImplementations.RegisteredTypes.Contains(typeof(PostFXBloomItem)) ? 50 : 0)
                 + (FeedbackImplementations.RegisteredTypes.Contains(typeof(CinemachineLensFieldOfViewItem)) ? 24 : 0)
@@ -853,7 +853,8 @@ namespace xpTURN.Feedback.Tests
             "CameraTraumaItem", "CinemachineActivateCameraItem", "CustomFloatEventItem", "DespawnItem", "FloatingTextItem", "GraphicMaterialItem",
             "ImageSpriteItem", "MatchTransformItem", "MaterialSwapItem", "ParticleControlItem", "ParticleEmitItem", "ParticleSpawnItem", "RectOffsetsItem",
             "Rigidbody2DForceItem", "Rigidbody2DVelocityItem", "RigidbodyExplosionItem", "RigidbodyForceItem", "RigidbodyVelocityItem", "SetLayerItem",
-            "SetParentItem", "SpawnItem", "SpriteSwapItem", "TMPCharacterAlphaItem", "TMPCharacterOffsetItem", "TMPCharacterScaleItem", "TMPTextItem",
+            "SetParentItem", "SpawnItem", "SpriteSwapItem", "TMPCharacterAlphaItem", "TMPCharacterColorItem", "TMPCharacterOffsetItem", "TMPCharacterRotationItem",
+            "TMPCharacterScaleItem", "TMPCharacterScaleXYItem", "TMPCharacterSpreadItem", "TMPTextItem",
             "TextContentItem", "TrailClearItem", "TransformTraumaItem", "VideoPlayerControlItem",
         };
 

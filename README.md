@@ -25,8 +25,8 @@ public class Enemy : MonoBehaviour
 
 ## What you get
 
-- **Targets × motions** — 157 targets take 12 motions in 467 combinations.
-- **The Add menu** — 483 entries with search, favorites and recent items.
+- **Targets × motions** — 161 targets take 12 motions in 477 combinations.
+- **The Add menu** — 493 entries with search, favorites and recent items.
 - **Edit-mode preview** — press ▶ on a player to see it in the Scene and Game views; the values come back when it stops;
   graphs in the inspector draw the values each item and the list write.
 - **Presets** — 21 presets to drop on an object, link from a player or play as its variants.
@@ -72,7 +72,7 @@ reinstalled.
 ## Install
 
 - In the Package Manager, choose **+ > Add package from git URL…** and enter
-  `https://github.com/xpTURN/Feedback.git?path=/com.xpturn.feedback#v0.4.0`.
+  `https://github.com/xpTURN/Feedback.git?path=/com.xpturn.feedback#v0.5.0`.
 - Or choose **+ > Add package from disk…** and select `package.json` in the `com.xpturn.feedback` folder.
 - Or choose **+ > Add package from tarball…** and select the package's `.tgz`.
 - Or add it to `Packages/manifest.json` (a relative path starts from the `Packages` folder):

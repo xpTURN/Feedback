@@ -205,9 +205,14 @@ namespace xpTURN.Feedback
     }
 
     // Count To · Reveal: a progress over their own slot (Sprite Sheet's binding form)
+    // the To of each play: the item's, or under Play Value the play's value when it has one — the slot counts to the To of
+    // the play that started last
     internal sealed class TMPCountToBinding : ValueTargetBinding<float, FloatOps>
     {
         readonly TMPCountToItem m_Count;
+        TMPCountToSlot m_CountSlot;
+        double m_To;
+        bool m_PlayValue;
 
         internal TMPCountToBinding(TMPCountToItem item)
             : base(item)
@@ -229,8 +234,17 @@ namespace xpTURN.Feedback
             // parse the text it has (a string set's — a SetText's is parsed already) and change nothing shown
             text.GetPreferredValues(0f, 0f);
             double from = m_Count.m_From, to = m_Count.m_To;
-            slot = Layers.CreatePrivate(text, 0, 0, () => new TMPCountToSlot(text, from, to, format));
+            m_To = to;
+            m_PlayValue = m_Count.m_ToSource == TMPCountSource.PlayValue;
+            m_CountSlot = Layers.CreatePrivate(text, 0, 0, () => new TMPCountToSlot(text, from, to, format));
+            slot = m_CountSlot;
             return true;
+        }
+
+        protected override void Started(int record, in BeginContext context)
+        {
+            if (m_CountSlot != null)
+                m_CountSlot.To = m_PlayValue && context.HasValue ? context.Value : m_To;
         }
 
         protected override Vector4 ToMotion(in float value) => Vector4.zero;

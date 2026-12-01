@@ -1,5 +1,40 @@
 # Changelog
 
+## [0.5.0] - 2026-12-01
+
+Text floaters: characters at a fixed interval, turned, stretched, tinted and scattered about a pivot; a play's value
+for Count To; a Progress Bar timed and eased per move. Requires Unity 6000.0.85f2 or later; no package dependencies.
+
+### Added
+- `TMP/Character Alpha`, `TMP/Character Offset` and `TMP/Character Scale` take a **Stagger Mode**: Interval starts each
+  character one **Interval** after the one before, whatever the number of characters, and the item runs as long as its
+  characters need — counted when a play starts, **Characters** where a play does not count them (the Unconditional
+  preview, a Timeline clip). Share, the default, staggers as before.
+- `TMP/Character Scale XY`, `TMP/Character Rotation`, `TMP/Character Color` and `TMP/Character Spread`: each character
+  stretched, turned, tinted, or scattered (in a direction of its **Seed**) or alternated up and down, with the Character
+  feedbacks' stagger. `TMP/Character Scale`, Scale XY and Rotation take a **Pivot** — a point of the character's quad,
+  the centre by default — and the scales and turns on one character apply in the order they started; a Tween's end
+  keeps its pivot through the text's rebuilds. The colour multiplies the vertex colours above the rich text's, up to
+  white, with an HDR field.
+- `PlayArgs.WithValue` gives a play a value, and `TMP/Count To` with **To Source** Play Value counts to it — the hit's
+  damage, the coins picked up — or to its To when the play has none. `Flow/Play Player`, `Flow/Player Chain` and
+  `Flow/Random Player` pass it on under **Pass The Value** (on by default, saved items too), and `Flow/Player Control`'s
+  plays pass it always.
+- `ProgressBar` times and eases each move: **Move Duration** and **Move Ease** the moves made at once,
+  **Decrease Move Duration** and **Increase Move Duration** with their eases the moves after each delay (below 0, as on
+  saved bars, they take Move Duration). `Settings` reads and writes them as a `ProgressBarSettings`, and
+  `SetValue(value, settings)` moves with its own for one move. **Follow Base Scale** runs an Unscaled bar on real time
+  times `FeedbackTimeScale.BaseScale` — through hit stops, not through the game's pause.
+
+### Fixed
+- `Transform/Position` on a RectTransform with stretched anchors leaves it where it was: the canvas update rewrote its
+  position in other bits, which a play took for another write and kept part of its offset — after a few shakes the rect
+  sat tens of units away. A RectTransform's position is now written, put back and checked through its anchored
+  position, so a play ends exactly where it started, also when a layout resizes the parent during it; a write of your
+  own during a play still becomes the new resting place.
+- `TMP/Character Alpha`, `TMP/Character Offset` and `TMP/Character Scale` on a uGUI text under no Canvas play without
+  an exception: such a text has not built its mesh, and a play copied its missing vertex arrays.
+
 ## [0.4.0] - 2026-11-28
 
 Feedback Presets as JSON, built and written out from the editor or a script, and a preset dropped on the Hierarchy

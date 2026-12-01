@@ -11660,11 +11660,47 @@ MonoBehaviour:
     Clear: {fileID: 0}
     NeedsTmp: 1
   - Tab: TMP
+    Label: "Character Color \xB7 Tween"
+    Note: "Tints a text's characters one by one.  \u2014  TMP/Character Color \xB7 Tween \xB7 category None (plays in Before too)"
+    Player: {fileID: 0}
+    PlayerPath: "TMP \xB7 Character Color"
+    Target: {fileID: 0}
+    Reset: 0
+    Clear: {fileID: 0}
+    NeedsTmp: 1
+  - Tab: TMP
+    Label: "Character Offset \xB7 Interval"
+    Note: "Hops a number's characters one by one, one Interval apart whatever its length.  \u2014  TMP/Character Offset \xB7 Tween \xB7 Stagger Mode Interval \xB7 category Motion"
+    Player: {fileID: 0}
+    PlayerPath: "TMP \xB7 Character Offset \xB7 Interval"
+    Target: {fileID: 0}
+    Reset: 0
+    Clear: {fileID: 0}
+    NeedsTmp: 1
+  - Tab: TMP
     Label: "Character Offset \xB7 Tween"
     Note: "Moves a text's characters one by one.  \u2014  TMP/Character Offset \xB7
       Tween \xB7 category Motion"
     Player: {fileID: 0}
     PlayerPath: "TMP \xB7 Character Offset"
+    Target: {fileID: 0}
+    Reset: 0
+    Clear: {fileID: 0}
+    NeedsTmp: 1
+  - Tab: TMP
+    Label: "Character Rotation \xB7 Tween"
+    Note: "Turns a text's characters one by one.  \u2014  TMP/Character Rotation \xB7 Tween \xB7 category Motion"
+    Player: {fileID: 0}
+    PlayerPath: "TMP \xB7 Character Rotation"
+    Target: {fileID: 0}
+    Reset: 0
+    Clear: {fileID: 0}
+    NeedsTmp: 1
+  - Tab: TMP
+    Label: "Character Scale \xB7 Interval"
+    Note: "Pops a number's characters in one by one, one Interval apart whatever its length.  \u2014  TMP/Character Scale \xB7 Tween \xB7 Stagger Mode Interval \xB7 category Motion"
+    Player: {fileID: 0}
+    PlayerPath: "TMP \xB7 Character Scale \xB7 Interval"
     Target: {fileID: 0}
     Reset: 0
     Clear: {fileID: 0}
@@ -11680,11 +11716,29 @@ MonoBehaviour:
     Clear: {fileID: 0}
     NeedsTmp: 1
   - Tab: TMP
+    Label: "Character Scale XY \xB7 Tween"
+    Note: "Stretches a text's characters one by one.  \u2014  TMP/Character Scale XY \xB7 Tween \xB7 category Motion"
+    Player: {fileID: 0}
+    PlayerPath: "TMP \xB7 Character Scale XY"
+    Target: {fileID: 0}
+    Reset: 0
+    Clear: {fileID: 0}
+    NeedsTmp: 1
+  - Tab: TMP
     Label: "Character Spacing \xB7 Punch"
     Note: "Spreads a text's characters.  \u2014  TMP/Character Spacing \xB7 Punch
       \xB7 category None (plays in Before too)"
     Player: {fileID: 0}
     PlayerPath: "TMP \xB7 Character Spacing"
+    Target: {fileID: 0}
+    Reset: 0
+    Clear: {fileID: 0}
+    NeedsTmp: 1
+  - Tab: TMP
+    Label: "Character Spread \xB7 Tween"
+    Note: "Scatters a text's characters one by one.  \u2014  TMP/Character Spread \xB7 Tween \xB7 category Motion"
+    Player: {fileID: 0}
+    PlayerPath: "TMP \xB7 Character Spread"
     Target: {fileID: 0}
     Reset: 0
     Clear: {fileID: 0}

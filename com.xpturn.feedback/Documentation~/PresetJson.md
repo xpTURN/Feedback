@@ -230,14 +230,14 @@ The keys an item has besides those above and its motion's parameters. A feedback
 | `Flow/Loop End` | `Loop Count` | a whole number | Total Runs (0 = endless) |
 |  | `Loop Gap` | a number | — |
 | `Flow/Play Player` | `Player` | an asset path (FeedbackPlayer) | — |
-|  | `Play` | { Wait · Timeout · Pass Intensity · Pass Direction · Pass Position } | — |
+|  | `Play` | { Wait · Timeout · Pass Intensity · Pass Direction · Pass Position · Pass Value } | — |
 | `Flow/Player Chain` | `Entries` | an array of { Player · Delay · Wait · Active } | — |
-|  | `Play` | { Wait · Timeout · Pass Intensity · Pass Direction · Pass Position } | — |
+|  | `Play` | { Wait · Timeout · Pass Intensity · Pass Direction · Pass Position · Pass Value } | — |
 | `Flow/Player Control` | `Players` | an array of an asset path (FeedbackPlayer) | — |
 |  | `Action` | Play · PlayBackward · Stop · Pause · Resume · Skip · Restore · Signal | — |
 |  | `Stop Mode` | Hold · Revert · Complete | — |
 | `Flow/Random Player` | `Entries` | an array of { Player · Weight } | — |
-|  | `Play` | { Wait · Timeout · Pass Intensity · Pass Direction · Pass Position } | — |
+|  | `Play` | { Wait · Timeout · Pass Intensity · Pass Direction · Pass Position · Pass Value } | — |
 | `Flow/Random Unity Event` | `Entries` | an array of { Weight · Event } | — |
 | `Flow/Signal Broadcast` | `Channel` | { Mode · Id · Asset } | — |
 |  | `Value` | a number | Value (× intensity) |
@@ -400,13 +400,49 @@ The keys an item has besides those above and its motion's parameters. A feedback
 |  | `Pool Size` | a whole number | — |
 | `TMP/Character Alpha` | `Stagger` | a number, 0 – 0.95 | — |
 |  | `Order` | Forward · Backward | — |
+|  | `Stagger Mode` | Share · Interval | — |
+|  | `Interval` | a number ≥ 0 | Interval (s) |
+|  | `Characters` | a whole number ≥ 1 | Characters (sets the length) |
+| `TMP/Character Color` | `Stagger` | a number, 0 – 0.95 | — |
+|  | `Order` | Forward · Backward | — |
+|  | `Stagger Mode` | Share · Interval | — |
+|  | `Interval` | a number ≥ 0 | Interval (s) |
+|  | `Characters` | a whole number ≥ 1 | Characters (sets the length) |
 | `TMP/Character Offset` | `Stagger` | a number, 0 – 0.95 | — |
 |  | `Order` | Forward · Backward | — |
+|  | `Stagger Mode` | Share · Interval | — |
+|  | `Interval` | a number ≥ 0 | Interval (s) |
+|  | `Characters` | a whole number ≥ 1 | Characters (sets the length) |
+| `TMP/Character Rotation` | `Stagger` | a number, 0 – 0.95 | — |
+|  | `Order` | Forward · Backward | — |
+|  | `Stagger Mode` | Share · Interval | — |
+|  | `Interval` | a number ≥ 0 | Interval (s) |
+|  | `Characters` | a whole number ≥ 1 | Characters (sets the length) |
+|  | `Pivot` | [x, y] | — |
 | `TMP/Character Scale` | `Stagger` | a number, 0 – 0.95 | — |
 |  | `Order` | Forward · Backward | — |
+|  | `Stagger Mode` | Share · Interval | — |
+|  | `Interval` | a number ≥ 0 | Interval (s) |
+|  | `Characters` | a whole number ≥ 1 | Characters (sets the length) |
+|  | `Pivot` | [x, y] | — |
+| `TMP/Character Scale XY` | `Stagger` | a number, 0 – 0.95 | — |
+|  | `Order` | Forward · Backward | — |
+|  | `Stagger Mode` | Share · Interval | — |
+|  | `Interval` | a number ≥ 0 | Interval (s) |
+|  | `Characters` | a whole number ≥ 1 | Characters (sets the length) |
+|  | `Pivot` | [x, y] | — |
+| `TMP/Character Spread` | `Stagger` | a number, 0 – 0.95 | — |
+|  | `Order` | Forward · Backward | — |
+|  | `Stagger Mode` | Share · Interval | — |
+|  | `Interval` | a number ≥ 0 | Interval (s) |
+|  | `Characters` | a whole number ≥ 1 | Characters (sets the length) |
+|  | `Pattern` | Scatter · Alternate | — |
+|  | `Seed` | a whole number | — |
+|  | `Alternate Ratio` | a number | — |
 | `TMP/Count To` | `From` | a number | — |
 |  | `To` | a number | — |
 |  | `Format` | text | — |
+|  | `To Source` | Field · PlayValue | — |
 | `TMP/Reveal` | `Unit` | Character · Word · Line | — |
 | `TMP/Set Text` | `Text` | text | — |
 | `Time/Hit Stop` | `Freeze Duration` | a number | — |

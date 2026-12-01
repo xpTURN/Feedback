@@ -145,7 +145,10 @@ namespace xpTURN.Feedback.Editor
             Copy.Intensity = from.Intensity;
             Copy.Reverse = from.Reverse;
             Copy.Serial = from.Serial;
+            Copy.HasValue = from.HasValue;
+            Copy.Value = from.Value;
             Array.Copy(from.Output, Copy.Output, Copy.Output.Length);
+            Array.Copy(from.Counts, Copy.Counts, Copy.Counts.Length);
             Array.Copy(from.Turned, Copy.Turned, Copy.Turned.Length);
             Keys = new uint[live.ItemCount];
             KeyIds = new bool[live.ItemCount];

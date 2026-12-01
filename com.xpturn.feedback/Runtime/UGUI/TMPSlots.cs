@@ -599,15 +599,14 @@ namespace xpTURN.Feedback
     }
 
     // Count To's progress (Sprite Sheet's slot form — the base is a mark, not a value): a progress writes the number between
-    // the item's two values into the text through the text slot's char door; the mark puts back the text the play found (read
-    // once — a player's getter after a SetText makes a string and keeps it nowhere)
+    // the item's From and the To its binding gave into the text through the text slot's char door; the mark puts back the text
+    // the play found (read once — a player's getter after a SetText makes a string and keeps it nowhere)
     [NotRecorded("the text slot keeps the text")]
     internal sealed class TMPCountToSlot : ValueSlot<float, FloatOps>
     {
         internal const float Original = -1e9f;
         readonly TMP_Text m_Target;
         readonly double m_From;
-        readonly double m_To;
         readonly TMPNumberFormat m_Format;
         readonly char[] m_Chars;
         readonly char[] m_Shown;
@@ -623,7 +622,7 @@ namespace xpTURN.Feedback
         {
             m_Target = target;
             m_From = from;
-            m_To = to;
+            To = to;
             m_Format = format;
             m_Chars = new char[format.Capacity];
             m_Shown = new char[format.Capacity];
@@ -634,6 +633,9 @@ namespace xpTURN.Feedback
             TMP_Text target = m_Target;
             m_Text = Registry.GetOrCreate(target, 0, 0, () => new TMPTextSlot(target));
         }
+
+        // the number a progress of 1 shows — the item's To or a play's value
+        internal double To;
 
         internal override bool IsAlive => m_Target != null && m_Text != null && !m_Text.Detached;
 
@@ -655,7 +657,7 @@ namespace xpTURN.Feedback
                 m_Showing = true;
             }
             m_Place = value;
-            double v = value >= 1f ? m_To : value <= 0f ? m_From : m_From + (m_To - m_From) * value;
+            double v = value >= 1f ? To : value <= 0f ? m_From : m_From + (To - m_From) * value;
             int length = m_Format.Write(v, m_Chars);
             if (length == m_ShownLength && Same(length))
                 return;

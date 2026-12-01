@@ -39,10 +39,14 @@ namespace xpTURN.Feedback
             FeedbackImplementations.Register<TMPTextItem>(item => new TMPTextBinding(item));
             FeedbackImplementations.Register<TMPCountToItem>(item => new TMPCountToBinding(item));
             FeedbackImplementations.Register<TMPRevealItem>(item => new TMPRevealBinding(item));
-            // the characters' offset · scale · alpha — one shared slot per text
+            // the characters' offset · scale · alpha · XY scale · rotation · colour · spread — one shared slot per text
             FeedbackImplementations.Register<TMPCharacterOffsetItem>(item => new TMPCharacterBinding(item, TMPCharacterChannel.Offset));
             FeedbackImplementations.Register<TMPCharacterScaleItem>(item => new TMPCharacterBinding(item, TMPCharacterChannel.Scale));
             FeedbackImplementations.Register<TMPCharacterAlphaItem>(item => new TMPCharacterBinding(item, TMPCharacterChannel.Alpha));
+            FeedbackImplementations.Register<TMPCharacterScaleXYItem>(item => new TMPCharacterBinding(item, TMPCharacterChannel.ScaleXY));
+            FeedbackImplementations.Register<TMPCharacterRotationItem>(item => new TMPCharacterBinding(item, TMPCharacterChannel.Rotation));
+            FeedbackImplementations.Register<TMPCharacterColorItem>(item => new TMPCharacterBinding(item, TMPCharacterChannel.Color));
+            FeedbackImplementations.Register<TMPCharacterSpreadItem>(item => new TMPCharacterBinding(item, TMPCharacterChannel.Spread));
             // the screen overlay's items and its extension service
             FeedbackImplementations.Register<ScreenFlashItem>(item => new ScreenFlashBinding(item));
             FeedbackImplementations.Register<ScreenFadeItem>(item => new ScreenFadeBinding(item));

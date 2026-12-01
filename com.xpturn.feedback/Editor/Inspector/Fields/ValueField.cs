@@ -15,7 +15,7 @@ namespace xpTURN.Feedback.Editor
         internal readonly ColorField ColorInput;
         internal readonly Toggle FlagInput;
 
-        internal ValueField(SerializedProperty property, ValueKind kind, string label)
+        internal ValueField(SerializedProperty property, ValueKind kind, string label, bool hdr = false)
         {
             m_Property = property.Copy();
             m_Kind = kind;
@@ -23,7 +23,7 @@ namespace xpTURN.Feedback.Editor
             switch (kind)
             {
                 case ValueKind.Color:
-                    ColorInput = new ColorField(label) { value = Read() };
+                    ColorInput = new ColorField(label) { value = Read(), hdr = hdr };
                     ColorInput.AddToClassList(InspectorStyles.Grow);
                     ColorInput.RegisterValueChangedCallback(e => Commit(e.newValue));
                     ColorInput.TrackPropertyValue(m_Property, _ => ColorInput.SetValueWithoutNotify(Read()));

@@ -530,6 +530,29 @@ namespace xpTURN.Feedback.Tests
             Assert.That(allocating, Is.LessThanOrEqualTo(idleAllocating + 3), "the characters allocate nothing once warm");
         }
 
+        // ---- a UGUI text under no canvas has no mesh: the items play with nothing to write — no exception
+
+        [UnityTest]
+        public IEnumerator CW30_ATextUnderNoCanvas()
+        {
+            Time.captureDeltaTime = 1f / 60f;
+            var go = new GameObject("tmp", typeof(RectTransform));
+            m_Made.Add(go);
+            var t = go.AddComponent<TextMeshProUGUI>();
+            t.text = "12";
+            yield return null;
+            yield return null;
+            var host = new GameObject("host");
+            m_Made.Add(host);
+            FeedbackPlayer p = Player(host, new TMPCharacterOffsetItem(), t, TweenTo(new Vector4(0f, 0.5f, 0f, 0f)), 0.1f);
+            p.Play();
+            int guard = 0;
+            while (p.IsPlaying && ++guard < 60)
+                yield return null;
+            Assert.That(p.IsPlaying, Is.False, "the play ends");
+            LogAssert.NoUnexpectedReceived();
+        }
+
         static long s_Baseline = -1;
 
         static IEnumerator Baseline()
@@ -542,14 +565,14 @@ namespace xpTURN.Feedback.Tests
             s_Baseline = Math.Min(first, Perf.s_Last.Alloc);
         }
 
-        static readonly string[] s_Costs = { "(x) tmp character offset", "(x) tmp character scale", "(x) tmp character alpha" };
-        static readonly double[] s_Budgets = { 3750, 3750, 3750 };
+        static readonly string[] s_Costs = { "(x) tmp character offset", "(x) tmp character scale", "(x) tmp character alpha", "(x) tmp character rotation" };
+        static readonly double[] s_Budgets = { 3750, 3750, 3750, 5000 };
 
         // ---- the cost records — a text of three characters per player · per play ns within its budget and the window's
         // allocation against the baseline in an IL2CPP player
 
         [UnityTest]
-        public IEnumerator CW17_Costs([Values(0, 1, 2)] int kind, [Values(100, 1000)] int n)
+        public IEnumerator CW17_Costs([Values(0, 1, 2, 3)] int kind, [Values(100, 1000)] int n)
         {
             FeedbackScheduler saved = FeedbackScheduler.Default;
             var test = new FeedbackScheduler(ContextKind.Test);
@@ -574,7 +597,8 @@ namespace xpTURN.Feedback.Tests
                     first = first ?? text;
                     TargetItem item = kind == 0 ? new TMPCharacterOffsetItem { m_Motion = Wave(new Vector4(0f, 0.2f, 0f, 0f), 10f) }
                         : kind == 1 ? new TMPCharacterScaleItem { m_Motion = Wave(new Vector4(0.2f, 0f, 0f, 0f), 10f) }
-                        : (TargetItem)new TMPCharacterAlphaItem { m_Motion = Wave(new Vector4(0.3f, 0f, 0f, 0f), 10f) };
+                        : kind == 2 ? (TargetItem)new TMPCharacterAlphaItem { m_Motion = Wave(new Vector4(0.3f, 0f, 0f, 0f), 10f) }
+                        : new TMPCharacterRotationItem { m_Motion = Wave(new Vector4(15f, 0f, 0f, 0f), 10f) };
                     item.m_Target = new TargetRef { m_Mode = TargetRefMode.Direct, m_Object = text, m_Path = "", m_Anchor = "" };
                     item.m_Timing.m_Duration = 20f;
                     var p = go.AddComponent<FeedbackPlayer>();

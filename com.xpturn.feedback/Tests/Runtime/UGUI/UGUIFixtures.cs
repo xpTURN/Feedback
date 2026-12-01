@@ -31,7 +31,11 @@ namespace xpTURN.Feedback.Tests
                 typeof(TMPUnderlayOffsetItem), typeof(TMPTextItem), typeof(TMPRevealItem), typeof(TMPCountToItem),
             }, Fields);
             // a UGUI text under no canvas has no mesh — the characters' leaf carries its canvas
-            ModuleFixtures.Add("tmp-characters", CharacterLeaf, new[] { typeof(TMPCharacterOffsetItem), typeof(TMPCharacterScaleItem), typeof(TMPCharacterAlphaItem) }, Fields);
+            ModuleFixtures.Add("tmp-characters", CharacterLeaf, new[]
+            {
+                typeof(TMPCharacterOffsetItem), typeof(TMPCharacterScaleItem), typeof(TMPCharacterAlphaItem), typeof(TMPCharacterScaleXYItem), typeof(TMPCharacterRotationItem),
+                typeof(TMPCharacterColorItem), typeof(TMPCharacterSpreadItem),
+            }, Fields);
             ModuleFixtures.EditorAllocates(typeof(TMPCountToItem), "the editor's SetText(char[]) makes TMP's m_text string (#if UNITY_EDITOR)");
             // the screen overlay — the globals take no target, the text its leaf
             ModuleFixtures.Add("screen", _ => { }, new[] { typeof(ScreenFlashItem), typeof(ScreenFadeItem), typeof(FloatingTextItem) }, Fields);

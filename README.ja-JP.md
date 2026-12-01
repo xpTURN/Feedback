@@ -4,7 +4,7 @@
 
 > この文書は英語の [README](README.md) の翻訳です。内容が異なる場合は英語版を正とします。
 
-<!-- english: 43997744c1c2 -->
+<!-- english: c0ea149662fb -->
 
 ![ブロック崩しのボスに再生したフィードバック — クリティカルヒット・爆発・画面フラッシュ — を Game ビューでプレビューした様子](com.xpturn.feedback/Documentation~/images/hero.gif)
 
@@ -30,8 +30,8 @@ public class Enemy : MonoBehaviour
 
 ## 含まれるもの
 
-- **ターゲット × モーション** — <!-- gen:count:targets -->157<!-- /gen:count:targets --> のターゲットが <!-- gen:count:motions -->12<!-- /gen:count:motions --> のモーションを <!-- gen:count:combinations -->467<!-- /gen:count:combinations --> 通りの組み合わせで受け取ります。
-- **追加メニュー** — 検索・お気に入り・最近使った項目を備えた <!-- gen:count:leaves -->483<!-- /gen:count:leaves --> 項目。
+- **ターゲット × モーション** — <!-- gen:count:targets -->161<!-- /gen:count:targets --> のターゲットが <!-- gen:count:motions -->12<!-- /gen:count:motions --> のモーションを <!-- gen:count:combinations -->477<!-- /gen:count:combinations --> 通りの組み合わせで受け取ります。
+- **追加メニュー** — 検索・お気に入り・最近使った項目を備えた <!-- gen:count:leaves -->493<!-- /gen:count:leaves --> 項目。
 - **エディットモードのプレビュー** — プレイヤーの ▶ を押すと Scene ビューと Game ビューで確認でき、止めると値が戻ります。
   インスペクターのグラフは、各アイテムとリストが書き込む値を描きます。
 - **プリセット** — オブジェクトに置く、プレイヤーからリンクする、またはプレイヤーのバリアントとして再生するプリセットが <!-- gen:count:presets -->21<!-- /gen:count:presets --> 個。
@@ -76,7 +76,7 @@ Cinemachine 3.1.7、Input System 1.20.1、UniTask 2.5.11、Timeline 1.8.13（Uni
 ## インストール
 
 - Package Manager で **+ > Add package from git URL…** を選び、
-  `https://github.com/xpTURN/Feedback.git?path=/com.xpturn.feedback#v0.4.0` を入力します。
+  `https://github.com/xpTURN/Feedback.git?path=/com.xpturn.feedback#v0.5.0` を入力します。
 - または **+ > Add package from disk…** を選び、`com.xpturn.feedback` フォルダーの `package.json` を選びます。
 - または **+ > Add package from tarball…** を選び、パッケージの `.tgz` を選びます。
 - または `Packages/manifest.json` に追加します（相対パスは `Packages` フォルダーから始まります）：

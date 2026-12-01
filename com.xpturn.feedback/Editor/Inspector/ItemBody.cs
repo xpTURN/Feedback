@@ -110,10 +110,13 @@ namespace xpTURN.Feedback.Editor
                     Fields.Add(field);
                     continue;
                 }
-                var f = new PropertyField(p, ItemRules.Label(value, field));
+                var f = new PropertyField(p, ItemRules.FieldLabel(value, field));
                 f.BindProperty(p);
-                // a Parameter's kind and pick choose its other fields · a 2D force's kind
-                if ((value is AnimatorParameterItem && (field == "m_Kind" || field == "m_Pick")) || (value is Rigidbody2DForceItem && field == "m_Kind"))
+                // a Parameter's kind and pick choose its other fields · a 2D force's kind · a Character item's stagger mode · a
+                // Spread's pattern · a Count To's To source (the To's label)
+                if ((value is AnimatorParameterItem && (field == "m_Kind" || field == "m_Pick")) || (value is Rigidbody2DForceItem && field == "m_Kind")
+                    || (value is ITMPCharacterStagger && field == "m_StaggerMode") || (value is TMPCharacterSpreadItem && field == "m_Pattern")
+                    || (value is TMPCountToItem && field == "m_ToSource"))
                     f.TrackPropertyValue(p, _ => Build(item, foldKey, host, graphHost));
                 // an Infinite shown only while it is on — turned off, the body is built without it
                 if (field == ItemRules.Infinite && ItemRules.InfiniteUnused(value))
@@ -200,8 +203,9 @@ namespace xpTURN.Feedback.Editor
                 if (!ItemRules.MotionParameterVisible(kind, it.name, perAxis))
                     continue;
                 string label = ItemRules.Label(value, it.name) ?? it.displayName;
+                // a Character Color's values go above 1 (brighter, up to white)
                 if (it.propertyType == SerializedPropertyType.Vector4)
-                    Add(new ValueField(it, ItemRules.PerComponent(it.name) && kind == ValueKind.Color ? ValueKind.Vector4 : kind, label));
+                    Add(new ValueField(it, ItemRules.PerComponent(it.name) && kind == ValueKind.Color ? ValueKind.Vector4 : kind, label, value is TMPCharacterColorItem));
                 else if (it.propertyType == SerializedPropertyType.Generic && it.type == EaseField.TypeName)
                     Add(new EaseField(it, label));
                 else

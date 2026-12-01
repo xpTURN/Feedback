@@ -11,8 +11,8 @@ A [`FeedbackPlayer`](ScriptingAPI.md#feedbackplayer) plays a list of items — i
 list. An item is one of three kinds:
 
 - **Target items** drive a value of something in your scene — a transform's position, a material's color, a light's
-  intensity — with one motion. They are <!-- gen:count:targets -->157<!-- /gen:count:targets --> of the Add menu's
-  <!-- gen:count:feedbacks -->173<!-- /gen:count:feedbacks --> feedbacks.
+  intensity — with one motion. They are <!-- gen:count:targets -->161<!-- /gen:count:targets --> of the Add menu's
+  <!-- gen:count:feedbacks -->177<!-- /gen:count:feedbacks --> feedbacks.
 - **Actions** do one thing when the play reaches them: call a UnityEvent, play another player, send a signal, stop time
   for a hit stop, send a Cinemachine impulse.
 - **Flow items** shape the list itself: `Flow/Wait`, `Flow/Wait For Signal`, `Flow/Loop Start`, `Flow/Loop End` and
@@ -68,23 +68,23 @@ kinds — a number (Float), two, three or four numbers (Vector2, Vector3, Vector
 [feedback reference](Feedbacks.md) gives each target's kind and the motions it takes. In the Add menu a target item is
 `Group/Target/Motion` — `Transform/Scale/Punch` — and actions and flow items are `Group/Name`.
 
-<!-- gen:count:targets -->157<!-- /gen:count:targets --> targets take
+<!-- gen:count:targets -->161<!-- /gen:count:targets --> targets take
 <!-- gen:count:motions -->12<!-- /gen:count:motions --> motions in
-<!-- gen:count:combinations -->467<!-- /gen:count:combinations --> combinations:
+<!-- gen:count:combinations -->477<!-- /gen:count:combinations --> combinations:
 
 <!-- gen:motions:all -->
 | Motion | Kind | Writes | Targets | Description |
 |---|---|---|---|---|
 | [`Set`](Motions.md#set) | Instant | Persist | 47 | Writes its value at its moment in the list; with **Relative** it adds the value instead. |
-| [`Tween`](Motions.md#tween) | Timed | Persist | 116 | Goes to its value (**To**), from it (**From**), between two (**From To**) or by an amount (**By**) along an **Ease**, and stays at the end. |
+| [`Tween`](Motions.md#tween) | Timed | Persist | 120 | Goes to its value (**To**), from it (**From**), between two (**From To**) or by an amount (**By**) along an **Ease**, and stays at the end. |
 | [`Punch`](Motions.md#punch) | Timed | Offset | 48 | Kicks the value out by its **Amplitude** and lets it ring back to rest by the end. |
 | [`Shake`](Motions.md#shake) | Timed | Offset | 14 | Moves the value around with noise — **Smooth** or **Jitter** — fading out by the end, and in with **Fade In**; an endless item keeps shaking. |
 | [`Curve`](Motions.md#curve) | Timed | Offset | 29 | Adds a curve you draw, mapped from **Remap Zero** to **Remap One**. |
 | [`Flash`](Motions.md#flash) | Timed | Override | 46 | Goes to its **Target** and back — **Attack**, **Hold**, **Release** — over the item. |
 | [`Gradient`](Motions.md#gradient) | Timed | Override · Persist (Mode: Persist) | 5 | Colors the value along a gradient over the item; with **Mode** Persist the last color stays. |
-| [`Oscillate`](Motions.md#oscillate) | Timed | Offset | 48 | Swings the value in a wave — Sine, Triangle, Square, Saw or Ping Pong — at its **Frequency**, each component on its own with **Per Axis**. |
+| [`Oscillate`](Motions.md#oscillate) | Timed | Offset | 52 | Swings the value in a wave — Sine, Triangle, Square, Saw or Ping Pong — at its **Frequency**, each component on its own with **Per Axis**. |
 | [`Blink`](Motions.md#blink) | Timed | Override | 13 | Switches to its **Value** and back every **Period**, holding it for the **Duty** share. |
-| [`Wiggle`](Motions.md#wiggle) | Timed | Offset | 8 | Drifts the value with smooth noise, layered in **Octaves**, fading in and out with **Fade In** and **Fade Out**. |
+| [`Wiggle`](Motions.md#wiggle) | Timed | Offset | 10 | Drifts the value with smooth noise, layered in **Octaves**, fading in and out with **Fade In** and **Fade Out**. |
 | [`Spring`](Motions.md#spring) | Timed | Offset · Persist (Mode: Move To) | 45 | Springs the value with **Frequency** and **Damping**: **Bump** kicks it and it settles back, **Move To** springs it to its value, which stays. |
 | [`Bounce`](Motions.md#bounce) | Timed | Offset | 48 | Hops the value up and lets it fall back **Count** times, each hop lower — a ball settling; it starts and ends at rest. |
 <!-- /gen:motions:all -->

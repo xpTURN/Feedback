@@ -146,6 +146,8 @@ namespace xpTURN.Feedback
                 args = args.WithDirection(PlayerDirection.Backward);
             if (play.m_PassPosition && context.HasPosition)
                 args = args.WithPosition(context.Position);
+            if (play.m_PassValue && context.HasValue)
+                args = args.WithValue(context.Value);
             WaitLink link = m_Links[record];
             if (wait)
             {
@@ -415,7 +417,8 @@ namespace xpTURN.Feedback
             if (m_Waits || m_Begins == null || m_Begins[record].Serial != serial)
                 return;
             BeginContext c = m_Begins[record];
-            m_Begins[record] = new BeginContext(c.Intensity, c.ItemSeed, c.Occurrence, c.Serial, reverse, c.Seconds, c.HasPosition, c.Position, c.Swept, endless: c.Endless);
+            m_Begins[record] = new BeginContext(c.Intensity, c.ItemSeed, c.Occurrence, c.Serial, reverse, c.Seconds, c.HasPosition, c.Position, c.Swept, endless: c.Endless, count: c.Count,
+                hasValue: c.HasValue, value: c.Value);
         }
 
         internal override void Execute(int record, in BeginContext context)
@@ -538,6 +541,13 @@ namespace xpTURN.Feedback
             return true;
         }
 
+        // a play of the listed players: this occurrence's intensity, and its play's value when it has one
+        static PlayArgs Passed(in BeginContext context)
+        {
+            PlayArgs args = PlayArgs.Default.WithIntensity(context.Intensity);
+            return context.HasValue ? args.WithValue(context.Value) : args;
+        }
+
         internal override void Execute(int record, in BeginContext context)
         {
             if (context.Reverse)
@@ -551,10 +561,10 @@ namespace xpTURN.Feedback
                 switch (m_Item.m_Action)
                 {
                     case PlayerControlAction.Play:
-                        p.Play(PlayArgs.Default.WithIntensity(context.Intensity));
+                        p.Play(Passed(in context));
                         break;
                     case PlayerControlAction.PlayBackward:
-                        p.Play(PlayArgs.Default.WithIntensity(context.Intensity).WithDirection(PlayerDirection.Backward));
+                        p.Play(Passed(in context).WithDirection(PlayerDirection.Backward));
                         break;
                     case PlayerControlAction.Stop:
                         p.Stop(m_Item.m_StopMode);

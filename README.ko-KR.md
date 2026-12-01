@@ -4,7 +4,7 @@
 
 > 이 문서는 영어 [README](README.md) 의 번역입니다. 내용이 다르면 영어판을 기준으로 합니다.
 
-<!-- english: 43997744c1c2 -->
+<!-- english: c0ea149662fb -->
 
 ![브릭 브레이커 보스에 재생한 피드백 — 치명타 · 폭발 · 화면 번쩍임 — 을 Game 뷰에서 미리 본 모습](com.xpturn.feedback/Documentation~/images/hero.gif)
 
@@ -29,8 +29,8 @@ public class Enemy : MonoBehaviour
 
 ## 들어 있는 것
 
-- **대상 × 모션** — 대상 <!-- gen:count:targets -->157<!-- /gen:count:targets --> 가지가 모션 <!-- gen:count:motions -->12<!-- /gen:count:motions --> 가지를 <!-- gen:count:combinations -->467<!-- /gen:count:combinations --> 가지 조합으로 받습니다.
-- **추가 메뉴** — 검색 · 즐겨찾기 · 최근 항목을 갖춘 항목 <!-- gen:count:leaves -->483<!-- /gen:count:leaves --> 개.
+- **대상 × 모션** — 대상 <!-- gen:count:targets -->161<!-- /gen:count:targets --> 가지가 모션 <!-- gen:count:motions -->12<!-- /gen:count:motions --> 가지를 <!-- gen:count:combinations -->477<!-- /gen:count:combinations --> 가지 조합으로 받습니다.
+- **추가 메뉴** — 검색 · 즐겨찾기 · 최근 항목을 갖춘 항목 <!-- gen:count:leaves -->493<!-- /gen:count:leaves --> 개.
 - **에디트 모드 미리보기** — 플레이어의 ▶ 를 누르면 Scene 뷰와 Game 뷰에서 보이고, 멈추면 값이 돌아옵니다. 인스펙터의 그래프는
   각 항목과 목록이 쓰는 값을 그립니다.
 - **프리셋** — 오브젝트에 놓거나, 플레이어에서 링크하거나, 플레이어의 변형으로 재생하는 프리셋 <!-- gen:count:presets -->21<!-- /gen:count:presets --> 개.
@@ -74,7 +74,7 @@ Input System 1.20.1 · UniTask 2.5.11 · Timeline 1.8.13(Unity 6000.6 은 내장
 ## 설치
 
 - Package Manager 에서 **+ > Add package from git URL…** 을 고르고
-  `https://github.com/xpTURN/Feedback.git?path=/com.xpturn.feedback#v0.4.0` 을 넣습니다.
+  `https://github.com/xpTURN/Feedback.git?path=/com.xpturn.feedback#v0.5.0` 을 넣습니다.
 - 또는 **+ > Add package from disk…** 를 고르고 `com.xpturn.feedback` 폴더의 `package.json` 을 고릅니다.
 - 또는 **+ > Add package from tarball…** 을 고르고 패키지의 `.tgz` 를 고릅니다.
 - 또는 `Packages/manifest.json` 에 더합니다(상대 경로는 `Packages` 폴더에서 시작합니다):

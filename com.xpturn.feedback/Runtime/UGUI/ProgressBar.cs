@@ -16,6 +16,40 @@ namespace xpTURN.Feedback
         Anchor = 4,
     }
 
+    // a ProgressBar's moves and delays — its fields in the inspector's order. The moves pair with the delays: the move made at
+    // once, the decrease bar's after Decrease Delay, the foreground's after Increase Delay
+    /// <summary>How a ProgressBar's bars move to a new value — the moves made at once, the move after each delay and the two delays; default is all zeros (every move at once, no delay), so start from Default or a bar's Settings.</summary>
+    [Serializable]
+    public struct ProgressBarSettings
+    {
+        /// <summary>Seconds of the moves made at once — the foreground on a loss.</summary>
+        public float MoveDuration;
+        /// <summary>The ease of the moves made at once.</summary>
+        public EaseType MoveEase;
+        /// <summary>Seconds of the decrease bar's move after the decrease delay; below 0 it takes MoveDuration.</summary>
+        public float DecreaseMoveDuration;
+        /// <summary>The ease of the decrease bar's move after the decrease delay.</summary>
+        public EaseType DecreaseMoveEase;
+        /// <summary>Seconds of the foreground's move after the increase delay, on a gain; below 0 it takes MoveDuration.</summary>
+        public float IncreaseMoveDuration;
+        /// <summary>The ease of the foreground's move after the increase delay.</summary>
+        public EaseType IncreaseMoveEase;
+        /// <summary>Seconds the decrease bar keeps a loss before it follows.</summary>
+        public float DecreaseDelay;
+        /// <summary>Seconds the foreground waits on a gain before it follows.</summary>
+        public float IncreaseDelay;
+
+        /// <summary>A new bar's settings: 0.25 s Linear moves, at once and after each delay, and 0.5 s delays.</summary>
+        public static ProgressBarSettings Default => new ProgressBarSettings
+        {
+            MoveDuration = 0.25f,
+            DecreaseMoveDuration = -1f,
+            IncreaseMoveDuration = -1f,
+            DecreaseDelay = 0.5f,
+            IncreaseDelay = 0.5f,
+        };
+    }
+
     // a bar with delayed followers and a bump — a runner of the scheduler (MotionDriver's form): it runs while enabled in play, on
     // our clock. The side is where the fill starts (not a value flip)
     /// <summary>A bar that moves to a value with a delayed decrease bar, a delayed increase bar and a bump; it runs while enabled in play.</summary>
@@ -32,7 +66,17 @@ namespace xpTURN.Feedback
         [SerializeField] internal Vector2 m_FillRange = new Vector2(0f, 1f);
         [SerializeField] internal float m_Value = 1f;
         [SerializeField] internal bool m_Unscaled = true;
+        [Tooltip("With Unscaled: real time times the game's base scale (FeedbackTimeScale.BaseScale) — a hit stop or slow motion does not slow the bar, a pause stops it.")]
+        [SerializeField] internal bool m_FollowBaseScale;
+        [Tooltip("Seconds of the moves made at once — the foreground on a loss; the delayed moves below 0 take it.")]
         [SerializeField] internal float m_MoveDuration = 0.25f;
+        [SerializeField] internal EaseType m_MoveEase;
+        [Tooltip("Seconds of the decrease bar's move after Decrease Delay; below 0 it takes Move Duration.")]
+        [SerializeField] internal float m_DecreaseMoveDuration = -1f;
+        [SerializeField] internal EaseType m_DecreaseMoveEase;
+        [Tooltip("Seconds of the foreground's move after Increase Delay, on a gain; below 0 it takes Move Duration.")]
+        [SerializeField] internal float m_IncreaseMoveDuration = -1f;
+        [SerializeField] internal EaseType m_IncreaseMoveEase;
         [SerializeField] internal float m_DecreaseDelay = 0.5f;
         [SerializeField] internal float m_IncreaseDelay = 0.5f;
         [SerializeField] internal bool m_BumpOnIncrease = true;
@@ -61,6 +105,8 @@ namespace xpTURN.Feedback
             internal float To;
             internal float Wait;
             internal float Time;
+            internal float Duration;
+            internal Ease Ease;
             internal bool Moving;
         }
 
@@ -79,6 +125,33 @@ namespace xpTURN.Feedback
 
         /// <summary>The value the bar moves toward, 0 to 1.</summary>
         public float Value => m_Target;
+
+        /// <summary>The bar's moves and delays, read and written as one; a change applies from the next move.</summary>
+        public ProgressBarSettings Settings
+        {
+            get => new ProgressBarSettings
+            {
+                MoveDuration = m_MoveDuration,
+                MoveEase = m_MoveEase,
+                DecreaseMoveDuration = m_DecreaseMoveDuration,
+                DecreaseMoveEase = m_DecreaseMoveEase,
+                IncreaseMoveDuration = m_IncreaseMoveDuration,
+                IncreaseMoveEase = m_IncreaseMoveEase,
+                DecreaseDelay = m_DecreaseDelay,
+                IncreaseDelay = m_IncreaseDelay,
+            };
+            set
+            {
+                m_MoveDuration = value.MoveDuration;
+                m_MoveEase = value.MoveEase;
+                m_DecreaseMoveDuration = value.DecreaseMoveDuration;
+                m_DecreaseMoveEase = value.DecreaseMoveEase;
+                m_IncreaseMoveDuration = value.IncreaseMoveDuration;
+                m_IncreaseMoveEase = value.IncreaseMoveEase;
+                m_DecreaseDelay = value.DecreaseDelay;
+                m_IncreaseDelay = value.IncreaseDelay;
+            }
+        }
 
         // observation
         internal float ShownOf(int bar) => m_Bars[bar].Shown;
@@ -177,18 +250,44 @@ namespace xpTURN.Feedback
                 SetValueImmediate(value);
                 return;
             }
+            MoveTo(value, Settings);
+        }
+
+        /// <summary>Moves the bar to <paramref name="value"/>, clamped to 0 to 1, with the times, eases and delays of <paramref name="settings"/> for this move only; while it does not run, it shows the value at once.</summary>
+        public void SetValue(float value, in ProgressBarSettings settings)
+        {
+            Init();
+            value = Mathf.Clamp01(value);
+            if (!m_Running)
+            {
+                SetValueImmediate(value);
+                return;
+            }
+            MoveTo(value, settings);
+        }
+
+        void MoveTo(float value, in ProgressBarSettings s)
+        {
             if (value == m_Target)
                 return;
             bool increase = value > m_Target;
             m_Target = value;
+            float decrease = s.DecreaseMoveDuration < 0f ? s.MoveDuration : s.DecreaseMoveDuration;
+            float gain = s.IncreaseMoveDuration < 0f ? s.MoveDuration : s.IncreaseMoveDuration;
             // the foreground follows a gain after the delay (the increase bar shows the gain at once) and a loss at once (the
-            // decrease bar keeps the loss for the delay)
-            Move(0, increase ? m_IncreaseDelay : 0f);
-            Move(1, increase ? 0f : m_DecreaseDelay);
+            // decrease bar keeps the loss for the delay); a bar moving at once under another takes the move made at once
+            if (increase)
+                Move(0, s.IncreaseDelay, gain, s.IncreaseMoveEase);
+            else
+                Move(0, 0f, s.MoveDuration, s.MoveEase);
+            if (increase)
+                Move(1, 0f, s.MoveDuration, s.MoveEase);
+            else
+                Move(1, s.DecreaseDelay, decrease, s.DecreaseMoveEase);
             if (increase)
                 Snap(2);
             else
-                Move(2, 0f);
+                Move(2, 0f, s.MoveDuration, s.MoveEase);
             if (increase ? m_BumpOnIncrease : m_BumpOnDecrease)
             {
                 m_BumpTime = 0f;
@@ -203,7 +302,7 @@ namespace xpTURN.Feedback
             WriteText();
         }
 
-        void Move(int i, float wait)
+        void Move(int i, float wait, float duration, EaseType ease)
         {
             ref Bar b = ref m_Bars[i];
             if (b.Rect == null)
@@ -212,6 +311,8 @@ namespace xpTURN.Feedback
             b.To = m_Target;
             b.Wait = wait;
             b.Time = 0f;
+            b.Duration = duration;
+            b.Ease = Ease.Of(ease);
             b.Moving = true;
         }
 
@@ -227,6 +328,9 @@ namespace xpTURN.Feedback
             if (this == null)
                 return false;
             float dt = m_Unscaled ? time.UnscaledDelta : time.ScaledDelta;
+            // the game's base scale without making the service — its own value is the engine's then
+            if (m_Unscaled && m_FollowBaseScale)
+                dt *= m_Scheduler.Context.TimeScaleIfMade?.BaseScale ?? Time.timeScale;
             bool any = false;
             for (int i = 0; i < m_Bars.Length; i++)
             {
@@ -240,8 +344,9 @@ namespace xpTURN.Feedback
                     continue;
                 }
                 b.Time += dt;
-                float t = m_MoveDuration > 0f ? Mathf.Clamp01(b.Time / m_MoveDuration) : 1f;
-                b.Shown = Mathf.Lerp(b.From, b.To, t);
+                float t = b.Duration > 0f ? Mathf.Clamp01(b.Time / b.Duration) : 1f;
+                // an ease past its end (Back · Elastic) passes the value — the fill's range stops it at the bar's ends
+                b.Shown = Mathf.LerpUnclamped(b.From, b.To, b.Ease.Evaluate(t));
                 if (t >= 1f)
                     b.Moving = false;
                 else

@@ -245,6 +245,56 @@ namespace xpTURN.Feedback.Tests.Timeline
                 Assert.That(reused.BlockGap(b), Is.EqualTo(fresh.BlockGap(b)));
         }
 
+        static ResolvedTimeline ResolveLengths(TimelineProgram p, float[] itemScale, float[] itemLength)
+        {
+            var r = new ResolvedTimeline(p);
+            p.Resolve(itemScale ?? Array.Empty<float>(), Array.Empty<bool>(), 1f, 0f, r, itemLength ?? Array.Empty<float>());
+            return r;
+        }
+
+        // an item's own length replaces its duration only: its Delay and repeat gap take the random scale alone.
+        [Test]
+        public void ItemLength_ReachesTheItemOnly()
+        {
+            var p = Compile(Repeat(Fx(delay: 0.5f, duration: 0.4f), 1, gap: 0.3f));
+            var nominal = ResolveLengths(p, new[] { 2f }, null);
+            var own = ResolveLengths(p, new[] { 2f }, new[] { 0.75f });
+            int node = p.NodeOfItem(0);
+            Assert.That(own.ItemDuration(0), Is.EqualTo(3 * S / 2), "0.75 × the random 2");
+            Assert.That(own.NodeStart(node), Is.EqualTo(nominal.NodeStart(node)), "the Delay takes the random scale only");
+            Assert.That(own.Total - nominal.Total, Is.EqualTo(2 * (3 * S / 2 - 8 * S / 10)), "two runs longer, the gap as before");
+        }
+
+        [Test]
+        public void ItemLength_BelowZeroAndNaNKeepTheNominal([Values(-1f, float.NaN)] float bad)
+        {
+            var p = Compile(Fx(delay: 0.25f, duration: 1f));
+            var nominal = ResolveLengths(p, null, null);
+            var own = ResolveLengths(p, null, new[] { bad });
+            Assert.That(own.ItemDuration(0), Is.EqualTo(nominal.ItemDuration(0)));
+            Assert.That(own.Total, Is.EqualTo(nominal.Total));
+        }
+
+        [Test]
+        public void ItemLength_InfinityIsAnEndlessItem()
+        {
+            var p = Compile(Fx(duration: 1f));
+            var own = ResolveLengths(p, null, new[] { float.PositiveInfinity });
+            Assert.That(own.ItemDuration(0), Is.EqualTo(Inf));
+            Assert.That(own.Total, Is.EqualTo(Inf));
+        }
+
+        [Test]
+        public void ItemLength_TheNominalLengthGivenIsTheSame()
+        {
+            var p = Compile(Repeat(Fx(delay: 0.5f, duration: 0.4f), 2, gap: 0.3f), Fx(StartRule.AfterPrevious, duration: 0.7f));
+            var none = ResolveLengths(p, new[] { 1.3f, 0.9f }, null);
+            var same = ResolveLengths(p, new[] { 1.3f, 0.9f }, new[] { 0.4f, -1f });
+            Assert.That(same.ItemDuration(0), Is.EqualTo(none.ItemDuration(0)));
+            Assert.That(same.ItemDuration(1), Is.EqualTo(none.ItemDuration(1)));
+            Assert.That(same.Total, Is.EqualTo(none.Total));
+        }
+
         // a wait and a root delay: the total is not the initial delay only.
         [Test]
         public void Reg02_TotalWithWaitAndRootDelay()

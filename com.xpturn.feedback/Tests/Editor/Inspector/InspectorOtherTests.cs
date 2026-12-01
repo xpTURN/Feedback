@@ -295,7 +295,7 @@ namespace xpTURN.Feedback.Tests.Editor
             Button item = inspector.Query<Button>().ToList().FirstOrDefault(b => b.text == "(none)");
             Assert.That(item, Is.Not.Null, "the item's button");
             List<CatalogLeaf> leaves = MotionDriverEditor.Leaves(FeedbackCatalog.All);
-            Assert.That(leaves.Count(l => !l.Custom), Is.EqualTo(467));
+            Assert.That(leaves.Count(l => !l.Custom), Is.EqualTo(477));
             Assert.That(leaves.All(l => typeof(TargetItem).IsAssignableFrom(l.Type)), Is.True);
             MotionDriverEditor.SetItem(new SerializedObject(driver), leaves.First(l => l.Type == typeof(PositionItem) && l.Motion == (int)MotionKind.Oscillate));
             Assert.That(driver.m_Item, Is.InstanceOf<PositionItem>());

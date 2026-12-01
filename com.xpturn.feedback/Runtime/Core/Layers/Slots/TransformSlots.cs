@@ -12,6 +12,15 @@ namespace xpTURN.Feedback
     internal sealed class LocalPositionSlot : ValueSlot<Vector3, Vector3Ops>
     {
         readonly Transform m_Target;
+        // a RectTransform is written, put back and judged through its anchored position — the canvas update rewrites a
+        // stretched rect's localPosition in other bits, and a layout may resize the parent after the write; its anchored
+        // position stays as written. The values stay localPosition's: the spaces and the bindings read them
+        readonly RectTransform m_Rect;
+        readonly bool m_IsRect;
+        // the base's anchored position, taken with the base — the revert puts back these bits
+        Vector3 m_BaseLocal;
+        Vector3 m_BaseAnchored;
+        Vector3 m_WrittenAnchored;
         // the rotation slot of the same binding (a direct pair) — Self turns by its Base
         internal LocalRotationSlot SelfPair;
 
@@ -19,13 +28,58 @@ namespace xpTURN.Feedback
             : base(ConsumptionStage.LateApply, Composition.Additive, false)
         {
             m_Target = target;
+            m_Rect = target as RectTransform;
+            m_IsRect = !ReferenceEquals(m_Rect, null);
         }
 
         internal override bool IsAlive => m_Target != null;
 
         protected override Vector3 Read() => m_Target.localPosition;
 
-        protected override void Write(in Vector3 value) => m_Target.localPosition = value;
+        protected override void Write(in Vector3 value)
+        {
+            if (!m_IsRect)
+            {
+                m_Target.localPosition = value;
+                return;
+            }
+            Place(in value);
+            m_WrittenAnchored = m_Rect.anchoredPosition3D;
+        }
+
+        // a Persist write is not the composition's — the next revert takes it for another's
+        protected override void WriteDirect(in Vector3 value)
+        {
+            if (!m_IsRect)
+                m_Target.localPosition = value;
+            else
+                Place(in value);
+        }
+
+        protected override void BeforeWrite()
+        {
+            if (!m_IsRect)
+                return;
+            m_BaseLocal = m_Rect.localPosition;
+            m_BaseAnchored = m_Rect.anchoredPosition3D;
+        }
+
+        protected override void Restore(in Vector3 baseValue)
+        {
+            if (!m_IsRect)
+                m_Target.localPosition = baseValue;
+            else if (default(Vector3Ops).BitEquals(baseValue, m_BaseLocal))
+                m_Rect.anchoredPosition3D = m_BaseAnchored;
+            else
+                Place(in baseValue);
+        }
+
+        protected override bool StillWritten(in Vector3 read, in Vector3 written)
+            => m_IsRect ? default(Vector3Ops).BitEquals(m_Rect.anchoredPosition3D, m_WrittenAnchored) : default(Vector3Ops).BitEquals(read, written);
+
+        // a local value through the anchored position — less the anchor's reference as the rect reads now (0 for a rect
+        // centred in a centred parent: the value itself)
+        void Place(in Vector3 value) => m_Rect.anchoredPosition3D = value - (m_Rect.localPosition - m_Rect.anchoredPosition3D);
 
         protected override Vector3 Limit(in Vector3 sum, float limit) => Vector3Ops.SoftLimit(in sum, limit);
 

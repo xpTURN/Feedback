@@ -17,6 +17,8 @@ namespace xpTURN.Feedback
         internal const uint Pitch = 0x900;
         // an item's seed by its managed reference id
         internal const uint Item = 0xA00;
+        // a scattered character's direction and turn
+        internal const uint Spread = 0xB00;
 
         internal static uint Mix(uint x)
         {

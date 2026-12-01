@@ -119,5 +119,80 @@ namespace xpTURN.Feedback.Tests.Motion
                 }
             }
         }
+
+        // ---- the Interval stagger
+
+        // character k is the item of the character's length started k intervals later: held at its start before its turn,
+        // at its end after; the starts of neighbours one interval apart at every count; no end — T 0; a length of 0 is at its
+        // end once its turn came
+        [Test]
+        public void S6_TheIntervalTime()
+        {
+            const double d = 0.2, step = 0.1;
+            foreach (int count in new[] { 2, 5, 7 })
+            {
+                for (int k = 0; k < count; k++)
+                {
+                    double start = k * step;
+                    CharacterStagger.IntervalTime(start - 1e-6, k * step, d, out double before, out float tBefore);
+                    Assert.That(before, Is.EqualTo(0.0), $"{count} · {k} waits at its start");
+                    Assert.That(tBefore, Is.EqualTo(0f));
+                    CharacterStagger.IntervalTime(start + 1e-6, k * step, d, out double after, out float tAfter);
+                    Assert.That(after, Is.EqualTo(1e-6).Within(1e-9), $"{count} · {k} moves one interval after the one before it");
+                    Assert.That(tAfter, Is.GreaterThan(0f));
+                    CharacterStagger.IntervalTime(start + d / 2, k * step, d, out double half, out float tHalf);
+                    Assert.That(half, Is.EqualTo(d / 2).Within(1e-12));
+                    Assert.That(tHalf, Is.EqualTo(0.5f).Within(1e-6f));
+                    double end = (count - 1) * step + d;
+                    CharacterStagger.IntervalTime(end, k * step, d, out double last, out float tLast);
+                    Assert.That(last, Is.EqualTo(d).Within(1e-12), $"{count} · {k} at its end when the item ends");
+                    Assert.That(tLast, Is.EqualTo(1f), $"{count} · {k} T 1 when the item ends");
+                }
+            }
+            CharacterStagger.IntervalTime(3.0, 0.5, double.PositiveInfinity, out double endless, out float tEndless);
+            Assert.That(endless, Is.EqualTo(2.5), "no end — the lagged seconds");
+            Assert.That(tEndless, Is.EqualTo(0f), "no end — T 0");
+            CharacterStagger.IntervalTime(0.4, 0.5, 0.0, out double _, out float tWaiting);
+            CharacterStagger.IntervalTime(0.5, 0.5, 0.0, out double _, out float tTurn);
+            Assert.That(tWaiting, Is.EqualTo(0f), "a length of 0 before its turn");
+            Assert.That(tTurn, Is.EqualTo(1f), "a length of 0 at its turn is at its end");
+            CharacterStagger.IntervalTime(double.NaN, 0.1, d, out double nan, out float tNan);
+            Assert.That(nan, Is.EqualTo(0.0), "NaN seconds wait at the start");
+            Assert.That(tNan, Is.EqualTo(0f));
+        }
+
+        // the place k — backward from the right of the text as it is now, cut to the play's count; the item's length at a
+        // count; a play's stretch, recovered from seconds / t, the same for the duration and the interval
+        [Test]
+        public void S7_TheIntervalPlaceLengthAndStretch()
+        {
+            Assert.That(CharacterStagger.IntervalIndex(3, 7, 7, false), Is.EqualTo(3));
+            Assert.That(CharacterStagger.IntervalIndex(3, 7, 7, true), Is.EqualTo(3), "the middle of seven both ways");
+            Assert.That(CharacterStagger.IntervalIndex(0, 7, 7, true), Is.EqualTo(6), "backward: the first is last");
+            Assert.That(CharacterStagger.IntervalIndex(6, 7, 7, true), Is.EqualTo(0), "backward: the last is first");
+            Assert.That(CharacterStagger.IntervalIndex(6, 7, 4, false), Is.EqualTo(3), "grown past the play's count — the last place");
+            Assert.That(CharacterStagger.IntervalIndex(0, 7, 4, true), Is.EqualTo(3), "backward, grown — the last place");
+            Assert.That(CharacterStagger.IntervalIndex(5, 7, 4, true), Is.EqualTo(1), "backward counts from the text as it is now, not from the play's count");
+            Assert.That(CharacterStagger.IntervalIndex(2, 7, 1, false), Is.EqualTo(0), "a count of 1 — every character together");
+            Assert.That(CharacterStagger.IntervalIndex(2, 7, 0, false), Is.EqualTo(0), "no count — every character together");
+
+            Assert.That(CharacterStagger.IntervalLength(0.2f, 0.1f, 5), Is.EqualTo(0.6f).Within(1e-6f));
+            Assert.That(CharacterStagger.IntervalLength(0.2f, 0.1f, 1), Is.EqualTo(0.2f), "one character — the duration");
+            Assert.That(CharacterStagger.IntervalLength(0.2f, 0f, 9), Is.EqualTo(0.2f), "no interval — the duration");
+            Assert.That(CharacterStagger.IntervalLength(-1f, 0.1f, 3), Is.EqualTo(0.2f).Within(1e-6f), "a negative duration is 0");
+
+            Assert.That(CharacterStagger.IntervalScale(0.3, 0.5f, 0.2f, 0.1f, 5), Is.EqualTo(1.0).Within(1e-6), "the nominal length");
+            Assert.That(CharacterStagger.IntervalScale(0.6, 0.5f, 0.2f, 0.1f, 5), Is.EqualTo(2.0).Within(1e-6), "a doubled play");
+            Assert.That(CharacterStagger.IntervalScale(0.0, 0f, 0.2f, 0.1f, 5), Is.EqualTo(1.0), "not started — none");
+            Assert.That(CharacterStagger.IntervalScale(5.0, 0f, 0.2f, 0.1f, 5), Is.EqualTo(1.0), "no end — none");
+            Assert.That(CharacterStagger.IntervalScale(0.3, 0.5f, 0f, 0f, 1), Is.EqualTo(1.0), "a length of 0 — none");
+
+            // stretched by 2: the character k starts 2 · k · interval in and runs 2 · duration
+            double f = CharacterStagger.IntervalScale(0.6, 0.5f, 0.2f, 0.1f, 5);
+            CharacterStagger.IntervalTime(2 * 3 * 0.1 + 1e-6, 3 * 0.1 * f, 0.2 * f, out double s3, out float _);
+            Assert.That(s3, Is.EqualTo(1e-6).Within(1e-7), "the fourth starts at twice its interval (float inputs)");
+            CharacterStagger.IntervalTime(2 * 3 * 0.1 + 0.2, 3 * 0.1 * f, 0.2 * f, out double _, out float t3);
+            Assert.That(t3, Is.EqualTo(0.5f).Within(1e-6f), "and runs twice the duration");
+        }
     }
 }

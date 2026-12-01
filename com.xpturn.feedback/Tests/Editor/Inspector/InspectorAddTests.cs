@@ -171,7 +171,7 @@ namespace xpTURN.Feedback.Tests.Editor
             List<CatalogLeaf> leaves = Leaves();
             foreach (CatalogLeaf leaf in leaves)
                 ItemListEdits.Insert(so, ItemListEdits.ItemsPath, -1, new[] { ItemFactory.Create(leaf) }, "Add Feedback");
-            Assert.That(leaves.Count(l => !l.Custom), Is.EqualTo(483), "8 × 3 + 12 transform · 19 light · 10 light 2d · 34 ui · 59 tmp · 4 screen · 50 postfx · 23 cinemachine · 3 haptics · 7 rect transform · 1 video · 66 audio · 77 renderer · 22 camera · 7 game object · 7 particles · 8 animation · 5 physics · 14 action and flow · 28 custom · 3 time scale");
+            Assert.That(leaves.Count(l => !l.Custom), Is.EqualTo(493), "8 × 3 + 12 transform · 19 light · 10 light 2d · 34 ui · 69 tmp · 4 screen · 50 postfx · 23 cinemachine · 3 haptics · 7 rect transform · 1 video · 66 audio · 77 renderer · 22 camera · 7 game object · 7 particles · 8 animation · 5 physics · 14 action and flow · 28 custom · 3 time scale");
             Assert.That(p.m_Items.Count, Is.EqualTo(leaves.Count));
             Assert.That(p.m_Items, Has.None.Null);
             for (int i = 0; i < leaves.Count; i++)
@@ -435,11 +435,11 @@ namespace xpTURN.Feedback.Tests.Editor
             Assert.That(FeedbackCatalog.Sources().Count(s => !s.registered), Is.EqualTo((OptionalAssemblyTests.Implemented(typeof(ParticleControlItem)) ? 0 : 5) + (OptionalAssemblyTests.Implemented(typeof(AnimatorSpeedItem)) ? 0 : 5)
                 + (OptionalAssemblyTests.Implemented(typeof(RigidbodyForceItem)) ? 0 : 3) + (OptionalAssemblyTests.Implemented(typeof(Rigidbody2DForceItem)) ? 0 : 2)
                 + (OptionalAssemblyTests.Implemented(typeof(Light2DIntensityItem)) ? 0 : 4) + (OptionalAssemblyTests.Implemented(typeof(GraphicColorItem)) ? 0 : 16)
-                + (OptionalAssemblyTests.Implemented(typeof(VideoPlayerControlItem)) ? 0 : 1) + (OptionalAssemblyTests.Implemented(typeof(TMPFontSizeItem)) ? 0 : 17)
+                + (OptionalAssemblyTests.Implemented(typeof(VideoPlayerControlItem)) ? 0 : 1) + (OptionalAssemblyTests.Implemented(typeof(TMPFontSizeItem)) ? 0 : 21)
                 + (OptionalAssemblyTests.Implemented(typeof(ScreenFlashItem)) ? 0 : 3) + (OptionalAssemblyTests.Implemented(typeof(PostFXBloomItem)) ? 0 : 16)
                 + (OptionalAssemblyTests.Implemented(typeof(CinemachineImpulseItem)) ? 0 : 8) + (OptionalAssemblyTests.Implemented(typeof(GamepadRumbleItem)) ? 0 : 1)
                 + (OptionalAssemblyTests.Implemented(typeof(AudioVolumeItem)) ? 0 : 14)),
-                "the particles' five, the animators' five, the bodies' three and two, the 2D lights' four, uGUI's sixteen, the video's one, TMP's seventeen, the audio's fourteen where their modules · packages are off");
+                "the particles' five, the animators' five, the bodies' three and two, the 2D lights' four, uGUI's sixteen, the video's one, TMP's twenty-one, the audio's fourteen where their modules · packages are off");
         }
 
         // the favorites in the order marked
@@ -492,7 +492,7 @@ namespace xpTURN.Feedback.Tests.Editor
             yield return InspectorTesting.Wait(0.2);
             AddMenuPopup popup = AddMenuPopup.Last;
             Assert.That(popup?.Tree, Is.Not.Null, "opened");
-            Assert.That(popup.Shown.Count(l => !l.Custom), Is.EqualTo(483), "no words — the categories");
+            Assert.That(popup.Shown.Count(l => !l.Custom), Is.EqualTo(493), "no words — the categories");
             Assert.That(list.List.selectedIndex, Is.EqualTo(0), "selected with the popup open");
             popup.Filter("punch");
             Assert.That(popup.Shown[0].Path, Is.EqualTo("Animation/Speed/Punch"));

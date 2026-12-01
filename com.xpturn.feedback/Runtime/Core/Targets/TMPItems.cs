@@ -148,6 +148,14 @@ namespace xpTURN.Feedback
         internal override TargetTraits Traits => s_Traits;
     }
 
+    // where a Count To's To comes from — saved, add members at the end only. Field: its To. PlayValue: the play's value
+    // (PlayArgs.WithValue), its To when the play has none
+    public enum TMPCountSource
+    {
+        Field = 0,
+        PlayValue = 1,
+    }
+
     // a number counted from one value to another — a progress 0 ~ 1, formatted into the text (TMP's {0:00.00} form)
     [FeedbackTarget("TMP/Count To", PreviewGrade.Full, Aliases = "score counter number", RequiresName = UGUINames.TMPText, Implementation = UGUINames.Assembly)]
     [Serializable]
@@ -159,6 +167,7 @@ namespace xpTURN.Feedback
         [SerializeField] internal double m_From;
         [SerializeField] internal double m_To = 100;
         [SerializeField] internal string m_Format = "{0:0}";
+        [SerializeField] internal TMPCountSource m_ToSource;
 
         internal override TargetTraits Traits => s_Traits;
     }
@@ -170,46 +179,209 @@ namespace xpTURN.Feedback
         Backward = 1,
     }
 
+    // how the stagger spreads the item over the characters — saved, add members at the end only. Share: a share of the
+    // item's length. Interval: each character the item's Duration, one Interval after the one before — the item runs
+    // Duration + (characters − 1) × Interval, the play's characters (Characters where none are read)
+    public enum TMPStaggerMode
+    {
+        Share = 0,
+        Interval = 1,
+    }
+
+    // the Character items' stagger — read by the conversion, the binding and the inspector
+    internal interface ITMPCharacterStagger
+    {
+        float Stagger { get; }
+        TMPCharacterOrder Order { get; }
+        TMPStaggerMode StaggerMode { get; }
+        float Interval { get; }
+        int Characters { get; }
+    }
+
+    // the point of a character's quad a Character item scales or turns it about — (0, 0) its bottom left, (1, 1) its top right
+    internal interface ITMPCharacterPivot
+    {
+        Vector2 Pivot { get; }
+    }
+
+    // how a Spread moves the characters — saved, add members at the end only. Scatter: each character in a direction and a
+    // turn of the item's Seed. Alternate: the first character from the left down, the next up, by Alternate Ratio
+    public enum TMPSpreadPattern
+    {
+        Scatter = 0,
+        Alternate = 1,
+    }
+
     // each character's offset — a wave (Oscillate) · a jitter (Wiggle) · a slide in (Tween) — in the character's size (its
     // point size). The stagger spreads it over the characters
     [FeedbackTarget("TMP/Character Offset", PreviewGrade.Full, Aliases = "wave jitter shake letters character fx", RequiresName = UGUINames.TMPText, Implementation = UGUINames.Assembly)]
     [Serializable]
-    public sealed class TMPCharacterOffsetItem : TargetItem
+    public sealed class TMPCharacterOffsetItem : TargetItem, ITMPCharacterStagger
     {
         static readonly TargetTraits s_Traits = new TargetTraits(valueKind: ValueKind.Vector2, supportedMotions: MotionMask.Tween | MotionMask.Oscillate | MotionMask.Wiggle,
             category: FeedbackCategory.Motion, flashSensitive: false, applyMode: ApplyMode.Offset);
 
         [SerializeField, Range(0f, 0.95f)] internal float m_Stagger = 0.5f;
         [SerializeField] internal TMPCharacterOrder m_Order;
+        [SerializeField] internal TMPStaggerMode m_StaggerMode;
+        [SerializeField, Min(0f)] internal float m_Interval = 0.05f;
+        [SerializeField, Min(1)] internal int m_Characters = 5;
 
         internal override TargetTraits Traits => s_Traits;
+
+        float ITMPCharacterStagger.Stagger => m_Stagger;
+        TMPCharacterOrder ITMPCharacterStagger.Order => m_Order;
+        TMPStaggerMode ITMPCharacterStagger.StaggerMode => m_StaggerMode;
+        float ITMPCharacterStagger.Interval => m_Interval;
+        int ITMPCharacterStagger.Characters => m_Characters;
     }
 
-    // each character's scale about its centre — a pop in (Tween From 0) · a pulse (Oscillate)
+    // each character's scale about its pivot (its centre unless set) — a pop in (Tween From 0) · a pulse (Oscillate)
     [FeedbackTarget("TMP/Character Scale", PreviewGrade.Full, Aliases = "pop in letters character fx", RequiresName = UGUINames.TMPText, Implementation = UGUINames.Assembly)]
     [Serializable]
-    public sealed class TMPCharacterScaleItem : TargetItem
+    public sealed class TMPCharacterScaleItem : TargetItem, ITMPCharacterStagger, ITMPCharacterPivot
     {
         static readonly TargetTraits s_Traits = new TargetTraits(valueKind: ValueKind.Float, supportedMotions: MotionMask.Tween | MotionMask.Oscillate | MotionMask.Wiggle,
             category: FeedbackCategory.Motion, flashSensitive: false, applyMode: ApplyMode.Offset);
 
         [SerializeField, Range(0f, 0.95f)] internal float m_Stagger = 0.5f;
         [SerializeField] internal TMPCharacterOrder m_Order;
+        [SerializeField] internal TMPStaggerMode m_StaggerMode;
+        [SerializeField, Min(0f)] internal float m_Interval = 0.05f;
+        [SerializeField, Min(1)] internal int m_Characters = 5;
+        [SerializeField] internal Vector2 m_Pivot = new Vector2(0.5f, 0.5f);
 
         internal override TargetTraits Traits => s_Traits;
+
+        float ITMPCharacterStagger.Stagger => m_Stagger;
+        TMPCharacterOrder ITMPCharacterStagger.Order => m_Order;
+        TMPStaggerMode ITMPCharacterStagger.StaggerMode => m_StaggerMode;
+        float ITMPCharacterStagger.Interval => m_Interval;
+        int ITMPCharacterStagger.Characters => m_Characters;
+        Vector2 ITMPCharacterPivot.Pivot => m_Pivot;
     }
 
     // each character's alpha, multiplied into its vertex colour (the rich text's alpha kept) — a fade (Tween)
     [FeedbackTarget("TMP/Character Alpha", PreviewGrade.Full, Aliases = "fade letters character fx", RequiresName = UGUINames.TMPText, Implementation = UGUINames.Assembly)]
     [Serializable]
-    public sealed class TMPCharacterAlphaItem : TargetItem
+    public sealed class TMPCharacterAlphaItem : TargetItem, ITMPCharacterStagger
     {
         static readonly TargetTraits s_Traits = new TargetTraits(valueKind: ValueKind.Float, supportedMotions: MotionMask.Tween | MotionMask.Oscillate,
             category: FeedbackCategory.None, flashSensitive: false, applyMode: ApplyMode.Offset);
 
         [SerializeField, Range(0f, 0.95f)] internal float m_Stagger = 0.5f;
         [SerializeField] internal TMPCharacterOrder m_Order;
+        [SerializeField] internal TMPStaggerMode m_StaggerMode;
+        [SerializeField, Min(0f)] internal float m_Interval = 0.05f;
+        [SerializeField, Min(1)] internal int m_Characters = 5;
 
         internal override TargetTraits Traits => s_Traits;
+
+        float ITMPCharacterStagger.Stagger => m_Stagger;
+        TMPCharacterOrder ITMPCharacterStagger.Order => m_Order;
+        TMPStaggerMode ITMPCharacterStagger.StaggerMode => m_StaggerMode;
+        float ITMPCharacterStagger.Interval => m_Interval;
+        int ITMPCharacterStagger.Characters => m_Characters;
+    }
+
+    // each character's scale along X and Y about its pivot — a squash · a stretch (Tween From 0 pops it in)
+    [FeedbackTarget("TMP/Character Scale XY", PreviewGrade.Full, Aliases = "stretch squash letters character fx", RequiresName = UGUINames.TMPText, Implementation = UGUINames.Assembly)]
+    [Serializable]
+    public sealed class TMPCharacterScaleXYItem : TargetItem, ITMPCharacterStagger, ITMPCharacterPivot
+    {
+        static readonly TargetTraits s_Traits = new TargetTraits(valueKind: ValueKind.Vector2, supportedMotions: MotionMask.Tween | MotionMask.Oscillate | MotionMask.Wiggle,
+            category: FeedbackCategory.Motion, flashSensitive: false, applyMode: ApplyMode.Offset);
+
+        [SerializeField, Range(0f, 0.95f)] internal float m_Stagger = 0.5f;
+        [SerializeField] internal TMPCharacterOrder m_Order;
+        [SerializeField] internal TMPStaggerMode m_StaggerMode;
+        [SerializeField, Min(0f)] internal float m_Interval = 0.05f;
+        [SerializeField, Min(1)] internal int m_Characters = 5;
+        [SerializeField] internal Vector2 m_Pivot = new Vector2(0.5f, 0.5f);
+
+        internal override TargetTraits Traits => s_Traits;
+
+        float ITMPCharacterStagger.Stagger => m_Stagger;
+        TMPCharacterOrder ITMPCharacterStagger.Order => m_Order;
+        TMPStaggerMode ITMPCharacterStagger.StaggerMode => m_StaggerMode;
+        float ITMPCharacterStagger.Interval => m_Interval;
+        int ITMPCharacterStagger.Characters => m_Characters;
+        Vector2 ITMPCharacterPivot.Pivot => m_Pivot;
+    }
+
+    // each character's turn in degrees, counter-clockwise, about its pivot — a tilt in (Tween From) · a rock (Oscillate)
+    [FeedbackTarget("TMP/Character Rotation", PreviewGrade.Full, Aliases = "rotate tilt letters character fx", RequiresName = UGUINames.TMPText, Implementation = UGUINames.Assembly)]
+    [Serializable]
+    public sealed class TMPCharacterRotationItem : TargetItem, ITMPCharacterStagger, ITMPCharacterPivot
+    {
+        static readonly TargetTraits s_Traits = new TargetTraits(valueKind: ValueKind.Float, supportedMotions: MotionMask.Tween | MotionMask.Oscillate | MotionMask.Wiggle,
+            category: FeedbackCategory.Motion, flashSensitive: false, applyMode: ApplyMode.Offset);
+
+        [SerializeField, Range(0f, 0.95f)] internal float m_Stagger = 0.5f;
+        [SerializeField] internal TMPCharacterOrder m_Order;
+        [SerializeField] internal TMPStaggerMode m_StaggerMode;
+        [SerializeField, Min(0f)] internal float m_Interval = 0.05f;
+        [SerializeField, Min(1)] internal int m_Characters = 5;
+        [SerializeField] internal Vector2 m_Pivot = new Vector2(0.5f, 0.5f);
+
+        internal override TargetTraits Traits => s_Traits;
+
+        float ITMPCharacterStagger.Stagger => m_Stagger;
+        TMPCharacterOrder ITMPCharacterStagger.Order => m_Order;
+        TMPStaggerMode ITMPCharacterStagger.StaggerMode => m_StaggerMode;
+        float ITMPCharacterStagger.Interval => m_Interval;
+        int ITMPCharacterStagger.Characters => m_Characters;
+        Vector2 ITMPCharacterPivot.Pivot => m_Pivot;
+    }
+
+    // each character's red, green and blue, multiplied into its vertex colour up to white (the rich text's colours kept,
+    // the alpha Character Alpha's) — a tint (Tween)
+    [FeedbackTarget("TMP/Character Color", PreviewGrade.Full, Aliases = "tint colour letters character fx", RequiresName = UGUINames.TMPText, Implementation = UGUINames.Assembly)]
+    [Serializable]
+    public sealed class TMPCharacterColorItem : TargetItem, ITMPCharacterStagger
+    {
+        static readonly TargetTraits s_Traits = new TargetTraits(valueKind: ValueKind.Color, supportedMotions: MotionMask.Tween | MotionMask.Oscillate,
+            category: FeedbackCategory.None, flashSensitive: false, applyMode: ApplyMode.Offset);
+
+        [SerializeField, Range(0f, 0.95f)] internal float m_Stagger = 0.5f;
+        [SerializeField] internal TMPCharacterOrder m_Order;
+        [SerializeField] internal TMPStaggerMode m_StaggerMode;
+        [SerializeField, Min(0f)] internal float m_Interval = 0.05f;
+        [SerializeField, Min(1)] internal int m_Characters = 5;
+
+        internal override TargetTraits Traits => s_Traits;
+
+        float ITMPCharacterStagger.Stagger => m_Stagger;
+        TMPCharacterOrder ITMPCharacterStagger.Order => m_Order;
+        TMPStaggerMode ITMPCharacterStagger.StaggerMode => m_StaggerMode;
+        float ITMPCharacterStagger.Interval => m_Interval;
+        int ITMPCharacterStagger.Characters => m_Characters;
+    }
+
+    // each character moved X character sizes away and turned Y degrees about its centre, by Pattern — a burst (Tween To) ·
+    // a gather (Tween From)
+    [FeedbackTarget("TMP/Character Spread", PreviewGrade.Full, Aliases = "scatter burst letters character fx", RequiresName = UGUINames.TMPText, Implementation = UGUINames.Assembly)]
+    [Serializable]
+    public sealed class TMPCharacterSpreadItem : TargetItem, ITMPCharacterStagger
+    {
+        static readonly TargetTraits s_Traits = new TargetTraits(valueKind: ValueKind.Vector2, supportedMotions: MotionMask.Tween | MotionMask.Oscillate,
+            category: FeedbackCategory.Motion, flashSensitive: false, applyMode: ApplyMode.Offset);
+
+        [SerializeField, Range(0f, 0.95f)] internal float m_Stagger = 0.5f;
+        [SerializeField] internal TMPCharacterOrder m_Order;
+        [SerializeField] internal TMPStaggerMode m_StaggerMode;
+        [SerializeField, Min(0f)] internal float m_Interval = 0.05f;
+        [SerializeField, Min(1)] internal int m_Characters = 5;
+        [SerializeField] internal TMPSpreadPattern m_Pattern;
+        [SerializeField] internal int m_Seed;
+        [SerializeField] internal float m_AlternateRatio = 0.4f;
+
+        internal override TargetTraits Traits => s_Traits;
+
+        float ITMPCharacterStagger.Stagger => m_Stagger;
+        TMPCharacterOrder ITMPCharacterStagger.Order => m_Order;
+        TMPStaggerMode ITMPCharacterStagger.StaggerMode => m_StaggerMode;
+        float ITMPCharacterStagger.Interval => m_Interval;
+        int ITMPCharacterStagger.Characters => m_Characters;
     }
 }

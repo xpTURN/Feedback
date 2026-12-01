@@ -4,7 +4,7 @@
 
 > 本文档是英文 [README](README.md) 的翻译。如有出入，以英文版为准。
 
-<!-- english: 43997744c1c2 -->
+<!-- english: c0ea149662fb -->
 
 ![在打砖块的 Boss 上播放的反馈 — 暴击、爆炸和屏幕闪光 — 在 Game 视图中预览](com.xpturn.feedback/Documentation~/images/hero.gif)
 
@@ -28,8 +28,8 @@ public class Enemy : MonoBehaviour
 
 ## 包含的内容
 
-- **目标 × 运动** — <!-- gen:count:targets -->157<!-- /gen:count:targets --> 个目标可使用 <!-- gen:count:motions -->12<!-- /gen:count:motions --> 种运动，共 <!-- gen:count:combinations -->467<!-- /gen:count:combinations --> 种组合。
-- **添加菜单** — <!-- gen:count:leaves -->483<!-- /gen:count:leaves --> 个条目，支持搜索、收藏和最近使用。
+- **目标 × 运动** — <!-- gen:count:targets -->161<!-- /gen:count:targets --> 个目标可使用 <!-- gen:count:motions -->12<!-- /gen:count:motions --> 种运动，共 <!-- gen:count:combinations -->477<!-- /gen:count:combinations --> 种组合。
+- **添加菜单** — <!-- gen:count:leaves -->493<!-- /gen:count:leaves --> 个条目，支持搜索、收藏和最近使用。
 - **编辑模式预览** — 在播放器上按 ▶ 即可在 Scene 视图和 Game 视图中查看；停止后值会恢复；检查器中的图表会绘制每个条目和列表写入的值。
 - **预设** — <!-- gen:count:presets -->21<!-- /gen:count:presets --> 个预设，可放到对象上、从播放器链接，或作为播放器的变体播放。
 - **验证器和调试器** — 可一键修复的 `Window > xpTURN > Feedback Validator`，以及查看当前正在播放内容的
@@ -70,7 +70,7 @@ UniTask 2.5.11 和 Timeline 1.8.13（Unity 6000.6：其内置 Timeline 6.6.0）�
 ## 安装
 
 - 在 Package Manager 中选择 **+ > Add package from git URL…**，然后输入
-  `https://github.com/xpTURN/Feedback.git?path=/com.xpturn.feedback#v0.4.0`。
+  `https://github.com/xpTURN/Feedback.git?path=/com.xpturn.feedback#v0.5.0`。
 - 或选择 **+ > Add package from disk…**，然后选择 `com.xpturn.feedback` 文件夹中的 `package.json`。
 - 或选择 **+ > Add package from tarball…**，然后选择本包的 `.tgz`。
 - 或将其添加到 `Packages/manifest.json`（相对路径从 `Packages` 文件夹开始）：

@@ -4,19 +4,44 @@ using UnityEngine;
 
 namespace xpTURN.Feedback
 {
-    // the three items' channel — not saved
+    // the Character items' channel — not saved
     internal enum TMPCharacterChannel
     {
         Offset = 0,
         Scale = 1,
         Alpha = 2,
+        ScaleXY = 3,
+        Rotation = 4,
+        Color = 5,
+        Spread = 6,
+    }
+
+    // a contribution's shape — the point of the quad a scale or a turn is about, a spread's pattern
+    internal struct TMPCharacterShape
+    {
+        internal Vector2 Pivot;
+        internal TMPSpreadPattern Pattern;
+        internal uint Seed;
+        internal float Ratio;
+
+        internal static TMPCharacterShape Centre => new TMPCharacterShape { Pivot = new Vector2(0.5f, 0.5f) };
+    }
+
+    // a channel's kept value, the shape it was written in and the start order of the record that left it
+    internal struct TMPCharacterKept
+    {
+        internal Vector4 Value;
+        internal TMPCharacterShape Shape;
+        internal long Order;
     }
 
     // one text's characters, shared by every Character item on the text. It keeps a copy of the original vertices and colours
     // (taken when TMP rebuilds the mesh — OnPreRenderText runs before the upload and before a reverse sort), each channel's
-    // kept value (a Tween's end — one value for every character, the original at first) and the contributions of the
-    // running records. Each character is evaluated where the vertices are written — the LateApply
-    // (UpdateVertexData) and OnPreRenderText (TMP uploads) — with that mesh's characters
+    // kept value (a Tween's end — one value for every character with its shape, the original at first) and the contributions
+    // of the running records. Each character is evaluated where the vertices are written — the LateApply
+    // (UpdateVertexData) and OnPreRenderText (TMP uploads) — with that mesh's characters. A character's scales and turns
+    // apply in the order they started, each about its point of the original quad, and its moves after them; a text with no
+    // XY scale, turn or spread and every scale about the centre is written the one-scale way
     [NotRecorded("the vertices are not serialized — the mesh is HideAndDontSave and TMP rebuilds it")]
     internal sealed class TMPCharacterSlot : LayerSlot
     {
@@ -37,9 +62,23 @@ namespace xpTURN.Feedback
             internal double Lag;
             // a Wiggle: each character its own seed
             internal bool OwnSeeds;
+            // an Interval stagger: each character the item's Duration, Interval after the one before, cut to the play's
+            // Count — a play's stretch of its length on both, set with the time
+            internal bool Interval;
+            internal bool Endless;
+            internal float Duration;
+            internal float Step;
+            internal int Count;
+            internal double CharacterLag;
+            internal double CharacterLength;
+            internal TMPCharacterShape Shape;
             internal long Order;
             internal bool Set;
         }
+
+        const int Channels = 7;
+        // the linear channels' persisted values and kept ones — at most one term each beside the contributions
+        const int LinearChannels = 4;
 
         readonly TMP_Text m_Text;
         readonly Action<TMP_TextInfo> m_OnPreRender;
@@ -47,9 +86,10 @@ namespace xpTURN.Feedback
         int m_Live;
         int m_Reserved;
         long m_Orders;
-        Vector2 m_KeptOffset;
-        float m_KeptScale = 1f;
-        float m_KeptAlpha = 1f;
+        readonly TMPCharacterKept[] m_Kept = Originals();
+        // a write's linear terms in start order — a contribution's index, or −1 − channel for a kept value
+        int[] m_Terms = new int[LinearChannels];
+        long[] m_TermOrders = new long[LinearChannels];
         // the copy in characterInfo's order (before a reverse sort)
         Vector3[][] m_Vertices = new Vector3[0][];
         Color32[][] m_Colors = new Color32[0][];
@@ -88,6 +128,7 @@ namespace xpTURN.Feedback
             m_Reserved += count;
             if (m_Contributions.Length < m_Reserved)
                 Array.Resize(ref m_Contributions, m_Reserved);
+            RoomForTerms();
             TMP_TextInfo info = m_Text.textInfo;
             if (info == null || info.meshInfo == null)
                 return;
@@ -95,6 +136,15 @@ namespace xpTURN.Feedback
             for (int m = 0; m < info.materialCount && m < info.meshInfo.Length; m++)
                 RoomFor(m, info.meshInfo[m].vertices != null ? info.meshInfo[m].vertices.Length : 0);
             RoomForCharacters(info.characterInfo != null ? info.characterInfo.Length : 0);
+        }
+
+        void RoomForTerms()
+        {
+            int count = m_Contributions.Length + LinearChannels;
+            if (m_Terms.Length >= count)
+                return;
+            Array.Resize(ref m_Terms, count);
+            Array.Resize(ref m_TermOrders, count);
         }
 
         void RoomForCharacters(int count)
@@ -124,7 +174,8 @@ namespace xpTURN.Feedback
             Array.Resize(ref m_Colors[m], count);
         }
 
-        internal int Open(TMPCharacterChannel channel, MotionWrite write, MotionEvaluator evaluator, float stagger, bool backward, float frequency, bool ownSeeds)
+        internal int Open(TMPCharacterChannel channel, MotionWrite write, MotionEvaluator evaluator, float stagger, bool backward, float frequency, bool ownSeeds,
+            in TMPCharacterShape shape, bool interval = false, float duration = 0f, float step = 0f, int count = 0, bool endless = false)
         {
             int at = -1;
             for (int i = 0; i < m_Contributions.Length; i++)
@@ -137,6 +188,7 @@ namespace xpTURN.Feedback
             {
                 at = m_Contributions.Length;
                 Array.Resize(ref m_Contributions, at * 2 + 1);
+                RoomForTerms();
                 Registry?.LedgerGrew(this);
             }
             m_Contributions[at] = new Contribution
@@ -149,6 +201,12 @@ namespace xpTURN.Feedback
                 Backward = backward,
                 Frequency = frequency,
                 OwnSeeds = ownSeeds,
+                Interval = interval,
+                Endless = endless,
+                Duration = duration,
+                Step = step,
+                Count = count,
+                Shape = shape,
                 Order = ++m_Orders,
             };
             m_Live++;
@@ -161,7 +219,14 @@ namespace xpTURN.Feedback
             ref Contribution c = ref m_Contributions[handle];
             c.State = state;
             c.Time = time;
-            c.Lag = CharacterStagger.Lag(time.Seconds, time.T, c.Stagger, c.Frequency);
+            if (c.Interval)
+            {
+                double f = c.Endless ? 1.0 : CharacterStagger.IntervalScale(time.Seconds, time.T, c.Duration, c.Step, c.Count);
+                c.CharacterLag = c.Step * f;
+                c.CharacterLength = c.Endless ? double.PositiveInfinity : (c.Duration > 0f ? c.Duration * f : 0.0);
+            }
+            else
+                c.Lag = CharacterStagger.Lag(time.Seconds, time.T, c.Stagger, c.Frequency);
             c.Scale = scale;
             c.Set = true;
         }
@@ -177,35 +242,99 @@ namespace xpTURN.Feedback
             Wake();
         }
 
-        internal Vector4 Kept(TMPCharacterChannel channel)
-        {
-            switch (channel)
-            {
-                case TMPCharacterChannel.Offset: return new Vector4(m_KeptOffset.x, m_KeptOffset.y, 0f, 0f);
-                case TMPCharacterChannel.Scale: return new Vector4(m_KeptScale, 0f, 0f, 0f);
-                default: return new Vector4(m_KeptAlpha, 0f, 0f, 0f);
-            }
-        }
+        internal TMPCharacterKept Kept(TMPCharacterChannel channel) => m_Kept[(int)channel];
 
-        internal void Keep(TMPCharacterChannel channel, in Vector4 value)
+        // a value as it was kept (a Revert's start, a Restore's first) — its shape and order with it
+        internal void Keep(TMPCharacterChannel channel, in TMPCharacterKept kept)
         {
-            switch (channel)
-            {
-                case TMPCharacterChannel.Offset:
-                    m_KeptOffset = new Vector2(value.x, value.y);
-                    break;
-                case TMPCharacterChannel.Scale:
-                    m_KeptScale = value.x;
-                    break;
-                default:
-                    m_KeptAlpha = value.x;
-                    break;
-            }
+            ref TMPCharacterKept to = ref m_Kept[(int)channel];
+            to.Value = Components(channel, kept.Value);
+            to.Shape = kept.Shape;
+            to.Order = kept.Order;
             m_Dirty = true;
             Wake();
         }
 
-        bool KeptIsOriginal => m_KeptOffset.x == 0f && m_KeptOffset.y == 0f && m_KeptScale == 1f && m_KeptAlpha == 1f;
+        // a record's end — in its shape, at its start order
+        internal void KeepEnd(int handle, in Vector4 value)
+        {
+            ref Contribution c = ref m_Contributions[handle];
+            Keep(c.Channel, new TMPCharacterKept { Value = value, Shape = c.Shape, Order = c.Order });
+        }
+
+        // a value applied before the play — at a new order
+        internal void KeepNew(TMPCharacterChannel channel, in Vector4 value, in TMPCharacterShape shape)
+            => Keep(channel, new TMPCharacterKept { Value = value, Shape = shape, Order = ++m_Orders });
+
+        static TMPCharacterKept[] Originals()
+        {
+            var kept = new TMPCharacterKept[Channels];
+            for (int c = 0; c < Channels; c++)
+                kept[c] = new TMPCharacterKept { Value = Original((TMPCharacterChannel)c), Shape = TMPCharacterShape.Centre };
+            return kept;
+        }
+
+        static Vector4 Original(TMPCharacterChannel channel)
+        {
+            switch (channel)
+            {
+                case TMPCharacterChannel.Scale:
+                case TMPCharacterChannel.Alpha:
+                    return new Vector4(1f, 0f, 0f, 0f);
+                case TMPCharacterChannel.ScaleXY:
+                    return new Vector4(1f, 1f, 0f, 0f);
+                case TMPCharacterChannel.Color:
+                    return Vector4.one;
+                default:
+                    return Vector4.zero;
+            }
+        }
+
+        // the components a channel reads
+        static Vector4 Components(TMPCharacterChannel channel, in Vector4 value)
+        {
+            switch (channel)
+            {
+                case TMPCharacterChannel.Offset:
+                case TMPCharacterChannel.ScaleXY:
+                case TMPCharacterChannel.Spread:
+                    return new Vector4(value.x, value.y, 0f, 0f);
+                case TMPCharacterChannel.Color:
+                    return value;
+                default:
+                    return new Vector4(value.x, 0f, 0f, 0f);
+            }
+        }
+
+        static bool IsOriginal(TMPCharacterChannel channel, in Vector4 value)
+        {
+            switch (channel)
+            {
+                case TMPCharacterChannel.Offset:
+                case TMPCharacterChannel.Spread:
+                    return value.x == 0f && value.y == 0f;
+                case TMPCharacterChannel.Scale:
+                case TMPCharacterChannel.Alpha:
+                    return value.x == 1f;
+                case TMPCharacterChannel.ScaleXY:
+                    return value.x == 1f && value.y == 1f;
+                case TMPCharacterChannel.Color:
+                    return value.x == 1f && value.y == 1f && value.z == 1f;
+                default:
+                    return value.x == 0f;
+            }
+        }
+
+        bool KeptIsOriginal
+        {
+            get
+            {
+                for (int c = 0; c < Channels; c++)
+                    if (!IsOriginal((TMPCharacterChannel)c, in m_Kept[c].Value))
+                        return false;
+                return true;
+            }
+        }
 
         void Wake()
         {
@@ -339,8 +468,12 @@ namespace xpTURN.Feedback
                 Color32[] c = info.meshInfo[m].colors32;
                 if (!sorted)
                 {
-                    Array.Copy(v, m_Vertices[m], n);
-                    Array.Copy(c, m_Colors[m], n);
+                    // a text that never built its mesh (a UGUI text under no canvas) has no arrays and no vertices
+                    if (n > 0)
+                    {
+                        Array.Copy(v, m_Vertices[m], n);
+                        Array.Copy(c, m_Colors[m], n);
+                    }
                 }
                 else
                 {
@@ -389,32 +522,49 @@ namespace xpTURN.Feedback
         {
             int count = m_Characters;
             int persistOffset = Latest(TMPCharacterChannel.Offset), persistScale = Latest(TMPCharacterChannel.Scale), persistAlpha = Latest(TMPCharacterChannel.Alpha);
+            int persistColor = Latest(TMPCharacterChannel.Color);
+            bool general = General(persistScale);
+            int terms = general ? Terms(persistScale) : 0;
+            bool tinted = persistColor >= 0 || !IsOriginal(TMPCharacterChannel.Color, in m_Kept[(int)TMPCharacterChannel.Color].Value) || Offsets(TMPCharacterChannel.Color);
             for (int i = 0; i < count; i++)
             {
                 int m = m_CharMaterial[i], v = m_CharVertex[i];
                 if (v < 0 || m >= m_Materials || v + 3 >= m_VertexCounts[m])
                     continue;
-                Vector2 offset = persistOffset >= 0 ? (Vector2)Persisted(persistOffset, i, count) : m_KeptOffset;
-                float scale = persistScale >= 0 ? Persisted(persistScale, i, count).x : m_KeptScale;
-                float alpha = persistAlpha >= 0 ? Persisted(persistAlpha, i, count).x : m_KeptAlpha;
+                Vector2 offset = persistOffset >= 0 ? (Vector2)Persisted(persistOffset, i, count) : (Vector2)m_Kept[(int)TMPCharacterChannel.Offset].Value;
+                float scale = general ? 1f : persistScale >= 0 ? Persisted(persistScale, i, count).x : m_Kept[(int)TMPCharacterChannel.Scale].Value.x;
+                float alpha = persistAlpha >= 0 ? Persisted(persistAlpha, i, count).x : m_Kept[(int)TMPCharacterChannel.Alpha].Value.x;
+                Vector4 tint = tinted ? (persistColor >= 0 ? Persisted(persistColor, i, count) : m_Kept[(int)TMPCharacterChannel.Color].Value) : Vector4.one;
                 for (int k = 0; k < m_Contributions.Length; k++)
                 {
                     ref Contribution c = ref m_Contributions[k];
                     if (!c.Live || !c.Set || c.Write != MotionWrite.Offset)
                         continue;
-                    Vector4 o = Offset(ref c, i, count) * c.Scale;
                     switch (c.Channel)
                     {
                         case TMPCharacterChannel.Offset:
+                        {
+                            Vector4 o = Offset(ref c, i, count) * c.Scale;
                             offset.x += o.x;
                             offset.y += o.y;
                             break;
+                        }
                         case TMPCharacterChannel.Scale:
-                            scale *= 1f + o.x;
+                            // the general path takes a scale as a term about its pivot
+                            if (!general)
+                                scale *= 1f + (Offset(ref c, i, count) * c.Scale).x;
                             break;
-                        default:
-                            alpha *= 1f + o.x;
+                        case TMPCharacterChannel.Alpha:
+                            alpha *= 1f + (Offset(ref c, i, count) * c.Scale).x;
                             break;
+                        case TMPCharacterChannel.Color:
+                        {
+                            Vector4 o = Offset(ref c, i, count) * c.Scale;
+                            tint.x *= 1f + o.x;
+                            tint.y *= 1f + o.y;
+                            tint.z *= 1f + o.z;
+                            break;
+                        }
                     }
                 }
                 if (scale < 0f)
@@ -425,17 +575,226 @@ namespace xpTURN.Feedback
                 Vector3[] dst = info.meshInfo[m].vertices;
                 Color32[] dstColors = info.meshInfo[m].colors32;
                 int d = sorted ? m_VertexCounts[m] - 4 - v : v;
-                Vector3 center = (src[v] + src[v + 2]) * 0.5f;
                 float size = m_CharSize[i];
-                var shift = new Vector3(offset.x * size, offset.y * size, 0f);
+                if (general)
+                    WriteGeneral(src, dst, v, d, i, count, terms, offset, size);
+                else
+                {
+                    Vector3 center = (src[v] + src[v + 2]) * 0.5f;
+                    var shift = new Vector3(offset.x * size, offset.y * size, 0f);
+                    for (int q = 0; q < 4; q++)
+                        dst[d + q] = center + (src[v + q] - center) * scale + shift;
+                }
                 for (int q = 0; q < 4; q++)
                 {
-                    dst[d + q] = center + (src[v + q] - center) * scale + shift;
                     Color32 color = srcColors[v + q];
+                    if (tinted)
+                    {
+                        color.r = Tint(color.r, tint.x);
+                        color.g = Tint(color.g, tint.y);
+                        color.b = Tint(color.b, tint.z);
+                    }
                     color.a = (byte)(color.a * alpha + 0.5f);
                     dstColors[d + q] = color;
                 }
             }
+        }
+
+        static byte Tint(byte channel, float tint)
+        {
+            float c = channel * (tint > 0f ? tint : 0f) + 0.5f;
+            return c >= 255f ? (byte)255 : (byte)c;
+        }
+
+        static bool Linear(TMPCharacterChannel channel)
+            => channel == TMPCharacterChannel.Scale || channel == TMPCharacterChannel.ScaleXY || channel == TMPCharacterChannel.Rotation || channel == TMPCharacterChannel.Spread;
+
+        static bool Centred(in Vector2 pivot) => pivot.x == 0.5f && pivot.y == 0.5f;
+
+        // a running Offset contribution on the channel
+        bool Offsets(TMPCharacterChannel channel)
+        {
+            for (int k = 0; k < m_Contributions.Length; k++)
+            {
+                ref Contribution c = ref m_Contributions[k];
+                if (c.Live && c.Set && c.Write == MotionWrite.Offset && c.Channel == channel)
+                    return true;
+            }
+            return false;
+        }
+
+        // the text needs the general path: an XY scale, a turn or a spread, or a scale about another point than the centre — a
+        // kept value at the original is no term, whatever its shape
+        bool General(int persistScale)
+        {
+            for (int ch = (int)TMPCharacterChannel.ScaleXY; ch < Channels; ch++)
+            {
+                if (ch == (int)TMPCharacterChannel.Color)
+                    continue;
+                if (Latest((TMPCharacterChannel)ch) >= 0 || !IsOriginal((TMPCharacterChannel)ch, in m_Kept[ch].Value))
+                    return true;
+            }
+            if (persistScale >= 0)
+            {
+                if (!Centred(in m_Contributions[persistScale].Shape.Pivot))
+                    return true;
+            }
+            else if (!IsOriginal(TMPCharacterChannel.Scale, in m_Kept[(int)TMPCharacterChannel.Scale].Value) && !Centred(in m_Kept[(int)TMPCharacterChannel.Scale].Shape.Pivot))
+                return true;
+            for (int k = 0; k < m_Contributions.Length; k++)
+            {
+                ref Contribution c = ref m_Contributions[k];
+                if (!c.Live || !c.Set || c.Write != MotionWrite.Offset || !Linear(c.Channel))
+                    continue;
+                if (c.Channel != TMPCharacterChannel.Scale || !Centred(in c.Shape.Pivot))
+                    return true;
+            }
+            return false;
+        }
+
+        // the linear terms of this write in start order: each channel's persisted value (the latest Persist record, else a
+        // kept value that is not the original) and every running Offset contribution
+        int Terms(int persistScale)
+        {
+            int n = 0;
+            for (int ch = (int)TMPCharacterChannel.Scale; ch < Channels; ch++)
+            {
+                if (!Linear((TMPCharacterChannel)ch))
+                    continue;
+                int p = ch == (int)TMPCharacterChannel.Scale ? persistScale : Latest((TMPCharacterChannel)ch);
+                if (p >= 0)
+                    n = AddTerm(n, p, m_Contributions[p].Order);
+                else if (!IsOriginal((TMPCharacterChannel)ch, in m_Kept[ch].Value))
+                    n = AddTerm(n, -1 - ch, m_Kept[ch].Order);
+            }
+            for (int k = 0; k < m_Contributions.Length; k++)
+            {
+                ref Contribution c = ref m_Contributions[k];
+                if (c.Live && c.Set && c.Write == MotionWrite.Offset && Linear(c.Channel))
+                    n = AddTerm(n, k, c.Order);
+            }
+            return n;
+        }
+
+        // kept sorted on insertion — a write has a handful
+        int AddTerm(int n, int term, long order)
+        {
+            int at = n;
+            while (at > 0 && m_TermOrders[at - 1] > order)
+            {
+                m_Terms[at] = m_Terms[at - 1];
+                m_TermOrders[at] = m_TermOrders[at - 1];
+                at--;
+            }
+            m_Terms[at] = term;
+            m_TermOrders[at] = order;
+            return n + 1;
+        }
+
+        // the terms folded into one affine map of the character's plane, each about its point of the original quad, then the
+        // moves — the offset and the spreads' distances — in the character's size
+        void WriteGeneral(Vector3[] src, Vector3[] dst, int v, int d, int i, int count, int terms, Vector2 offset, float size)
+        {
+            float m00 = 1f, m01 = 0f, m10 = 0f, m11 = 1f, tx = 0f, ty = 0f;
+            for (int n = 0; n < terms; n++)
+            {
+                int term = m_Terms[n];
+                TMPCharacterChannel channel;
+                Vector4 value;
+                TMPCharacterShape shape;
+                bool persisted;
+                if (term >= 0)
+                {
+                    ref Contribution c = ref m_Contributions[term];
+                    channel = c.Channel;
+                    shape = c.Shape;
+                    persisted = c.Write == MotionWrite.Persist;
+                    value = persisted ? Persisted(term, i, count) : Offset(ref c, i, count) * c.Scale;
+                }
+                else
+                {
+                    channel = (TMPCharacterChannel)(-1 - term);
+                    value = m_Kept[-1 - term].Value;
+                    shape = m_Kept[-1 - term].Shape;
+                    persisted = true;
+                }
+                float a, b, c2, d2;
+                Vector2 pivot = shape.Pivot;
+                switch (channel)
+                {
+                    case TMPCharacterChannel.Scale:
+                    {
+                        float s = persisted ? value.x : 1f + value.x;
+                        a = d2 = s > 0f ? s : 0f;
+                        b = c2 = 0f;
+                        break;
+                    }
+                    case TMPCharacterChannel.ScaleXY:
+                    {
+                        float sx = persisted ? value.x : 1f + value.x, sy = persisted ? value.y : 1f + value.y;
+                        a = sx > 0f ? sx : 0f;
+                        d2 = sy > 0f ? sy : 0f;
+                        b = c2 = 0f;
+                        break;
+                    }
+                    case TMPCharacterChannel.Rotation:
+                        Turn(value.x, out a, out b, out c2, out d2);
+                        break;
+                    default:
+                    {
+                        // a spread: the move now, the turn about the centre as a term
+                        pivot = new Vector2(0.5f, 0.5f);
+                        if (shape.Pattern == TMPSpreadPattern.Alternate)
+                        {
+                            offset.y += CharacterSpread.Alternate(i) * value.x * shape.Ratio;
+                            continue;
+                        }
+                        CharacterSpread.Scatter(shape.Seed, i, out float x, out float y, out float sign);
+                        offset.x += x * value.x;
+                        offset.y += y * value.x;
+                        Turn(sign * value.y, out a, out b, out c2, out d2);
+                        break;
+                    }
+                }
+                Vector2 p = Point(src, v, pivot);
+                float n00 = a * m00 + b * m10, n01 = a * m01 + b * m11, n10 = c2 * m00 + d2 * m10, n11 = c2 * m01 + d2 * m11;
+                float ux = tx - p.x, uy = ty - p.y;
+                tx = a * ux + b * uy + p.x;
+                ty = c2 * ux + d2 * uy + p.y;
+                m00 = n00;
+                m01 = n01;
+                m10 = n10;
+                m11 = n11;
+            }
+            tx += offset.x * size;
+            ty += offset.y * size;
+            for (int q = 0; q < 4; q++)
+            {
+                Vector3 r = src[v + q];
+                dst[d + q] = new Vector3(m00 * r.x + m01 * r.y + tx, m10 * r.x + m11 * r.y + ty, r.z);
+            }
+        }
+
+        // degrees, counter-clockwise
+        static void Turn(float degrees, out float a, out float b, out float c, out float d)
+        {
+            float radians = degrees * Mathf.Deg2Rad;
+            float cos = Mathf.Cos(radians), sin = Mathf.Sin(radians);
+            a = cos;
+            b = -sin;
+            c = sin;
+            d = cos;
+        }
+
+        // a point of the quad (0 bottom left · 1 top left · 2 top right · 3 bottom right) — its centre as the one-scale way
+        // takes it
+        static Vector2 Point(Vector3[] src, int v, in Vector2 pivot)
+        {
+            if (Centred(in pivot))
+                return (src[v] + src[v + 2]) * 0.5f;
+            Vector3 bottom = src[v] + (src[v + 3] - src[v]) * pivot.x;
+            Vector3 top = src[v + 1] + (src[v + 2] - src[v + 1]) * pivot.x;
+            return bottom + (top - bottom) * pivot.y;
         }
 
         // the running Persist record that began last on the channel — written while its category is on
@@ -458,13 +817,35 @@ namespace xpTURN.Feedback
         Vector4 Persisted(int k, int i, int count)
         {
             ref Contribution c = ref m_Contributions[k];
+            if (c.Interval)
+            {
+                c.Evaluator.Evaluate(in c.State, IntervalTime(ref c, i, count), out MotionSample own);
+                return own.Value;
+            }
             float t = CharacterStagger.Window(c.Time.T, c.Stagger, CharacterStagger.Share(i, count, c.Backward));
             c.Evaluator.Evaluate(in c.State, new MotionTime(t, c.Time.Seconds), out MotionSample sample);
             return sample.Value;
         }
 
+        // character i as the item of the character's length started its place × the interval later — every motion
+        static MotionTime IntervalTime(ref Contribution c, int i, int count)
+        {
+            int k = CharacterStagger.IntervalIndex(i, count, c.Count, c.Backward);
+            CharacterStagger.IntervalTime(c.Time.Seconds, k == 0 ? 0.0 : k * c.CharacterLag, c.CharacterLength, out double seconds, out float t);
+            return new MotionTime(t, seconds);
+        }
+
         static Vector4 Offset(ref Contribution c, int i, int count)
         {
+            if (c.Interval)
+            {
+                MotionTime time = IntervalTime(ref c, i, count);
+                MotionState state = c.State;
+                if (c.OwnSeeds)
+                    state.Seed = Hash32.Tagged(c.State.Seed, Hash32.Copy, (uint)i);
+                c.Evaluator.Evaluate(in state, in time, out MotionSample interval);
+                return interval.Value;
+            }
             if (c.OwnSeeds)
             {
                 MotionState s = c.State;

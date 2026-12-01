@@ -99,6 +99,9 @@ namespace xpTURN.Feedback
                     return item.m_Active;
                 case TargetItem target:
                     natural = target.m_Motion != null ? target.m_Motion.NaturalDuration : -1f;
+                    // an Interval stagger runs an interval more for each character past the first — its nominal count's
+                    if (natural < 0f && !timing.m_Infinite && target is ITMPCharacterStagger stagger && stagger.StaggerMode == TMPStaggerMode.Interval)
+                        duration = CharacterStagger.IntervalLength(duration, stagger.Interval, stagger.Characters);
                     break;
                 case ActionItem action:
                     // an action has no "none": a length outside the contract is cut like a duration (0 = instant). An open

@@ -16,31 +16,33 @@ namespace xpTURN.Feedback
 
     // every value has its own mark, so default(PlayArgs) and new PlayArgs() are not a play of intensity 0. The listener
     // and the Variant key need no mark — null is none
-    /// <summary>What one Play carries — intensity, seed, position, direction, listener, preset and Variant key; default is a play at intensity 1 of the list the player picks — its VariantKey's, else its own — with the player's own settings.</summary>
+    /// <summary>What one Play carries — intensity, seed, position, direction, listener, preset, Variant key and value; default is a play at intensity 1 of the list the player picks — its VariantKey's, else its own — with the player's own settings.</summary>
     public readonly struct PlayArgs
     {
-        const byte IntensityMark = 1;
-        const byte SeedMark = 2;
-        const byte PositionMark = 4;
-        const byte DirectionMark = 8;
+        const ushort IntensityMark = 1;
+        const ushort SeedMark = 2;
+        const ushort PositionMark = 4;
+        const ushort DirectionMark = 8;
         // a preview's unconditional play — read in the Preview kind only
-        const byte UnconditionalMark = 16;
+        const ushort UnconditionalMark = 16;
         // a track's driven play — the clock does not move it, its track seeks it
-        const byte DrivenMark = 32;
-        const byte PresetMark = 64;
+        const ushort DrivenMark = 32;
+        const ushort PresetMark = 64;
         // the player's list, past its VariantKey
-        const byte PlayerListMark = 128;
+        const ushort PlayerListMark = 128;
+        const ushort ValueMark = 256;
 
         readonly float m_Intensity;
         readonly uint m_Seed;
         readonly Vector3 m_Position;
         readonly byte m_Direction;
-        readonly byte m_Marks;
+        readonly ushort m_Marks;
         readonly IPlaybackListener m_Listener;
         readonly FeedbackPreset m_Preset;
         readonly string m_VariantKey;
+        readonly double m_Value;
 
-        PlayArgs(float intensity, uint seed, Vector3 position, byte direction, byte marks, IPlaybackListener listener, FeedbackPreset preset, string variantKey)
+        PlayArgs(float intensity, uint seed, Vector3 position, byte direction, ushort marks, IPlaybackListener listener, FeedbackPreset preset, string variantKey, double value)
         {
             m_Intensity = intensity;
             m_Seed = seed;
@@ -50,9 +52,10 @@ namespace xpTURN.Feedback
             m_Listener = listener;
             m_Preset = preset;
             m_VariantKey = variantKey;
+            m_Value = value;
         }
 
-        /// <summary>The default play: intensity 1, no seed, no position, the player's direction, no listener, no preset and no Variant key — the list the player's VariantKey picks, else the player's list.</summary>
+        /// <summary>The default play: intensity 1, no seed, no position, the player's direction, no listener, no preset, no Variant key and no value — the list the player's VariantKey picks, else the player's list.</summary>
         public static PlayArgs Default => default;
 
         /// <summary>The play's intensity; 1 unless set.</summary>
@@ -80,21 +83,21 @@ namespace xpTURN.Feedback
         public IPlaybackListener Listener => m_Listener;
 
         /// <summary>A copy with the intensity set.</summary>
-        public PlayArgs WithIntensity(float intensity) => new PlayArgs(intensity, m_Seed, m_Position, m_Direction, (byte)(m_Marks | IntensityMark), m_Listener, m_Preset, m_VariantKey);
+        public PlayArgs WithIntensity(float intensity) => new PlayArgs(intensity, m_Seed, m_Position, m_Direction, (ushort)(m_Marks | IntensityMark), m_Listener, m_Preset, m_VariantKey, m_Value);
 
         /// <summary>A copy with the seed set.</summary>
-        public PlayArgs WithSeed(uint seed) => new PlayArgs(m_Intensity, seed, m_Position, m_Direction, (byte)(m_Marks | SeedMark), m_Listener, m_Preset, m_VariantKey);
+        public PlayArgs WithSeed(uint seed) => new PlayArgs(m_Intensity, seed, m_Position, m_Direction, (ushort)(m_Marks | SeedMark), m_Listener, m_Preset, m_VariantKey, m_Value);
 
         /// <summary>A copy with the position set.</summary>
-        public PlayArgs WithPosition(Vector3 position) => new PlayArgs(m_Intensity, m_Seed, position, m_Direction, (byte)(m_Marks | PositionMark), m_Listener, m_Preset, m_VariantKey);
+        public PlayArgs WithPosition(Vector3 position) => new PlayArgs(m_Intensity, m_Seed, position, m_Direction, (ushort)(m_Marks | PositionMark), m_Listener, m_Preset, m_VariantKey, m_Value);
 
         // a value past a byte stays undefined rather than wrapping onto a defined one
         /// <summary>A copy with the direction set; a value that is not a defined direction makes Play refuse it.</summary>
         public PlayArgs WithDirection(PlayerDirection direction)
-            => new PlayArgs(m_Intensity, m_Seed, m_Position, (uint)direction <= byte.MaxValue ? (byte)direction : byte.MaxValue, (byte)(m_Marks | DirectionMark), m_Listener, m_Preset, m_VariantKey);
+            => new PlayArgs(m_Intensity, m_Seed, m_Position, (uint)direction <= byte.MaxValue ? (byte)direction : byte.MaxValue, (ushort)(m_Marks | DirectionMark), m_Listener, m_Preset, m_VariantKey, m_Value);
 
         /// <summary>A copy with the listener set; null for none.</summary>
-        public PlayArgs WithListener(IPlaybackListener listener) => new PlayArgs(m_Intensity, m_Seed, m_Position, m_Direction, m_Marks, listener, m_Preset, m_VariantKey);
+        public PlayArgs WithListener(IPlaybackListener listener) => new PlayArgs(m_Intensity, m_Seed, m_Position, m_Direction, m_Marks, listener, m_Preset, m_VariantKey, m_Value);
 
         /// <summary>True when a preset is set.</summary>
         public bool HasPreset => (m_Marks & PresetMark) != 0;
@@ -106,27 +109,36 @@ namespace xpTURN.Feedback
         // takes the player's list mark away
         /// <summary>A copy that plays <paramref name="preset"/> — the player's linked preset or one of its Variants — instead of the player's list; null names no preset — the list the player's VariantKey picks, else the player's list.</summary>
         public PlayArgs WithPreset(FeedbackPreset preset)
-            => new PlayArgs(m_Intensity, m_Seed, m_Position, m_Direction, (byte)(ReferenceEquals(preset, null) ? m_Marks & ~(PresetMark | PlayerListMark) : (m_Marks | PresetMark) & ~PlayerListMark), m_Listener, preset, m_VariantKey);
+            => new PlayArgs(m_Intensity, m_Seed, m_Position, m_Direction, (ushort)(ReferenceEquals(preset, null) ? m_Marks & ~(PresetMark | PlayerListMark) : (m_Marks | PresetMark) & ~PlayerListMark), m_Listener, preset, m_VariantKey, m_Value);
 
         /// <summary>True when the play plays the player's list whatever its VariantKey.</summary>
         public bool HasPlayerList => (m_Marks & PlayerListMark) != 0;
 
         /// <summary>A copy that plays the player's list (or its linked preset's) whatever the player's VariantKey; it takes a preset set before away.</summary>
-        public PlayArgs WithPlayerList() => new PlayArgs(m_Intensity, m_Seed, m_Position, m_Direction, (byte)((m_Marks & ~PresetMark) | PlayerListMark), m_Listener, null, m_VariantKey);
+        public PlayArgs WithPlayerList() => new PlayArgs(m_Intensity, m_Seed, m_Position, m_Direction, (ushort)((m_Marks & ~PresetMark) | PlayerListMark), m_Listener, null, m_VariantKey, m_Value);
 
         /// <summary>The alias the play picks among the player's lists; empty when none is set.</summary>
         public string VariantKey => m_VariantKey ?? "";
 
         /// <summary>A copy that plays the player's list whose alias is <paramref name="alias"/> — ahead of a preset set, which plays when no list has the alias; null or empty sets none.</summary>
         public PlayArgs WithVariant(string alias)
-            => new PlayArgs(m_Intensity, m_Seed, m_Position, m_Direction, m_Marks, m_Listener, m_Preset, string.IsNullOrEmpty(alias) ? null : alias);
+            => new PlayArgs(m_Intensity, m_Seed, m_Position, m_Direction, m_Marks, m_Listener, m_Preset, string.IsNullOrEmpty(alias) ? null : alias, m_Value);
+
+        /// <summary>True when a value is set.</summary>
+        public bool HasValue => (m_Marks & ValueMark) != 0;
+
+        /// <summary>The play's value, when <see cref="PlayArgs.HasValue"/> is true — the feedbacks that read one say what it is: TMP/Count To counts to it.</summary>
+        public double Value => m_Value;
+
+        /// <summary>A copy with the value set; a value that is not finite makes Play refuse it.</summary>
+        public PlayArgs WithValue(double value) => new PlayArgs(m_Intensity, m_Seed, m_Position, m_Direction, (ushort)(m_Marks | ValueMark), m_Listener, m_Preset, m_VariantKey, value);
 
         internal bool Unconditional => (m_Marks & UnconditionalMark) != 0;
 
-        internal PlayArgs WithUnconditional() => new PlayArgs(m_Intensity, m_Seed, m_Position, m_Direction, (byte)(m_Marks | UnconditionalMark), m_Listener, m_Preset, m_VariantKey);
+        internal PlayArgs WithUnconditional() => new PlayArgs(m_Intensity, m_Seed, m_Position, m_Direction, (ushort)(m_Marks | UnconditionalMark), m_Listener, m_Preset, m_VariantKey, m_Value);
 
         internal bool Driven => (m_Marks & DrivenMark) != 0;
 
-        internal PlayArgs WithDriven() => new PlayArgs(m_Intensity, m_Seed, m_Position, m_Direction, (byte)(m_Marks | DrivenMark), m_Listener, m_Preset, m_VariantKey);
+        internal PlayArgs WithDriven() => new PlayArgs(m_Intensity, m_Seed, m_Position, m_Direction, (ushort)(m_Marks | DrivenMark), m_Listener, m_Preset, m_VariantKey, m_Value);
     }
 }

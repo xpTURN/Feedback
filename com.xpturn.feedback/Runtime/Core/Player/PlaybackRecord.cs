@@ -25,6 +25,7 @@ namespace xpTURN.Feedback
         internal readonly bool[] Touched;   // by program item — begun or executed in this play (Stop(Revert))
         internal readonly bool[] Turned;    // by program item — fixed when the play is accepted
         internal readonly float[] Output;   // by program item — this play's random output multiplier
+        internal readonly int[] Counts;     // by program item — the count its binding's PlayLength read for this play (0: none)
         internal readonly int[] Ended;      // the items the pass or the end ended, each once
         internal readonly bool[] InEnded;
         internal int EndedCount;
@@ -48,6 +49,9 @@ namespace xpTURN.Feedback
         internal bool HasPosition;
         internal UnityEngine.Vector3 Position;
         internal UnityEngine.Vector3 OwnerPlace;
+        // the play's value — what a reading feedback takes (a Count To's To)
+        internal bool HasValue;
+        internal double Value;
         // the play's listener — taken when it is called — and its token's entry
         internal IPlaybackListener Listener;
         internal int Token = -1;
@@ -63,6 +67,7 @@ namespace xpTURN.Feedback
             Touched = new bool[count];
             Turned = new bool[count];
             Output = new float[count];
+            Counts = new int[count];
             Ended = new int[count];
             InEnded = new bool[count];
         }

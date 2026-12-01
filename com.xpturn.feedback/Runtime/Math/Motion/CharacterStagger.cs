@@ -50,5 +50,61 @@ namespace xpTURN.Feedback
             double lagged = seconds - lag * share;
             return lagged > 0.0 ? lagged : 0.0;
         }
+
+        // ---- the Interval stagger: character k is an item of the character's length started k intervals later. The item
+        // runs length(count) = duration + (count − 1) · interval; a play's own length stretches the duration and the interval
+        // alike
+
+        // k from the left — backward from the right of the text as it is now — cut to the play's count (a character past it,
+        // grown during the play or past the nominal count, takes the last place)
+        internal static int IntervalIndex(int index, int count, int playCount, bool backward)
+        {
+            int k = backward ? count - 1 - index : index;
+            if (k < 0)
+                return 0;
+            int last = playCount > 1 ? playCount - 1 : 0;
+            return k > last ? last : k;
+        }
+
+        internal static float IntervalLength(float duration, float interval, int count)
+        {
+            float d = duration > 0f ? duration : 0f;
+            return count > 1 && interval > 0f ? d + (count - 1) * interval : d;
+        }
+
+        // the stretch of a play's item over its length at count — the item's length recovered as seconds / t (t 0: not
+        // started, or an item without an end — none)
+        internal static double IntervalScale(double seconds, float t, float duration, float interval, int count)
+        {
+            float length = IntervalLength(duration, interval, count);
+            if (!(t > 0f) || !(length > 0f) || !(seconds > 0.0))
+                return 1.0;
+            return seconds / t / length;
+        }
+
+        // character k's seconds and T: the item's seconds less its lag, held at 0 before its turn and at its length after
+        // (+∞: no end — T 0); a character of length 0 is at its end once its turn came
+        internal static void IntervalTime(double seconds, double lag, double length, out double characterSeconds, out float characterT)
+        {
+            double s = seconds - lag;
+            if (!(s > 0.0))
+                s = 0.0;
+            if (double.IsPositiveInfinity(length))
+            {
+                characterSeconds = s;
+                characterT = 0f;
+                return;
+            }
+            if (!(length > 0.0))
+            {
+                characterSeconds = 0.0;
+                characterT = seconds - lag >= 0.0 ? 1f : 0f;
+                return;
+            }
+            if (s > length)
+                s = length;
+            characterSeconds = s;
+            characterT = (float)(s / length);
+        }
     }
 }

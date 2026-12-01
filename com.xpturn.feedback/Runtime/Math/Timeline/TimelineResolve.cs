@@ -7,11 +7,13 @@ namespace xpTURN.Feedback
     {
         // itemScale: per-item random duration scale (empty = all 1). skip: per-item effect skip (empty = none).
         // globalScale: player duration scale x player random duration scale. rootDelay: player start delay (unscaled).
-        public void Resolve(ReadOnlySpan<float> itemScale, ReadOnlySpan<bool> skip, float globalScale, float rootDelay, ResolvedTimeline result)
+        public void Resolve(ReadOnlySpan<float> itemScale, ReadOnlySpan<bool> skip, float globalScale, float rootDelay, ResolvedTimeline result,
+            ReadOnlySpan<float> itemLength = default)
         {
             for (int i = 0; i < _itemKind.Length; i++)
             {
-                result._itemDuration[i] = _itemInstant[i] ? 0L : Scaled(_itemDuration[i], ScaleOf(itemScale, i), globalScale);
+                float seconds = itemLength.Length > 0 && itemLength[i] >= 0f ? itemLength[i] : _itemDuration[i];
+                result._itemDuration[i] = _itemInstant[i] ? 0L : Scaled(seconds, ScaleOf(itemScale, i), globalScale);
                 result._itemSkipped[i] = skip.Length > 0 && skip[i];
             }
 
