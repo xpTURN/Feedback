@@ -4,9 +4,9 @@
 
 > 이 문서는 영어 [README](README.md) 의 번역입니다. 내용이 다르면 영어판을 기준으로 합니다.
 
-<!-- english: 1b2800952d2c -->
+<!-- english: b181bbd3c906 -->
 
-![브릭 브레이커 보스에 재생한 피드백 — 치명타 · 폭발 · 화면 번쩍임 — 을 Game 뷰에서 미리 본 모습](com.xpturn.feedback/Documentation~/images/hero.gif)
+![Damage Floaters 샘플의 더미에 띄운 데미지 숫자 — 이미지 폰트로 쌓인 다섯 타 · 판정 글 · 흩어지는 원소 색 · 카운트업하는 큰 타격 — 를 Game 뷰에서 재생한 모습](com.xpturn.feedback/Documentation~/images/hero.gif)
 
 Unity 6 을 위한 게임 필 피드백입니다. 타격 · 점프 · 버튼이 또렷이 느껴지게 하는 움직임 · 번쩍임 · 흔들림 · 멈춤을 만듭니다.
 Feedback Player 는 항목의 목록을 가집니다. 대부분은 대상(값을 쓰는 곳)과 모션(그 값이 시간에 따라 움직이는 방식)의 짝이고,

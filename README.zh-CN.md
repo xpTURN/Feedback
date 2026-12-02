@@ -4,9 +4,9 @@
 
 > 本文档是英文 [README](README.md) 的翻译。如有出入，以英文版为准。
 
-<!-- english: 1b2800952d2c -->
+<!-- english: b181bbd3c906 -->
 
-![在打砖块的 Boss 上播放的反馈 — 暴击、爆炸和屏幕闪光 — 在 Game 视图中预览](com.xpturn.feedback/Documentation~/images/hero.gif)
+![在 Damage Floaters 示例的假人上显示的伤害数字 — 以图像字体叠起的五次命中、判定文字、四散的元素颜色和递增计数的重击 — 在 Game 视图中播放](com.xpturn.feedback/Documentation~/images/hero.gif)
 
 面向 Unity 6 的游戏手感反馈：让命中、跳跃或按钮更有表现力的运动、闪光、震动与停顿。Feedback Player 持有一个条目列表；
 大多数条目是一个目标（它写入的值）加一个运动（该值随时间如何变化），其余是塑造列表的动作和步骤。PlayerLoop 中的一个调度器

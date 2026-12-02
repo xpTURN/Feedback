@@ -70,14 +70,27 @@ def same_gif(path_a, path_b):
 
 
 def write_gif(frames, path):
-    """frames: [(image, seconds)] — one palette for all of them"""
+    """frames: [(image, seconds)] — one palette for all of them; a pixel the same as in the frame before is transparent, so
+    a frame holds only what moved"""
     sheet = Image.new("RGB", (frames[0][0].width, frames[0][0].height * len(frames)))
     for i, (img, _) in enumerate(frames):
         sheet.paste(img, (0, i * img.height))
     palette = sheet.quantize(colors=GIF_COLORS, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
-    images = [img.quantize(palette=palette, dither=Image.Dither.NONE) for img, _ in frames]
+    clear = GIF_COLORS
+    colors = palette.getpalette()[:clear * 3]
+    colors += [0] * (clear * 3 - len(colors)) + [255, 0, 255]
+    images = []
+    before = None
+    for img, _ in frames:
+        frame = img.quantize(palette=palette, dither=Image.Dither.NONE)
+        indices = Image.frombytes("L", frame.size, frame.tobytes())
+        if before is not None:
+            frame.paste(clear, mask=ImageChops.difference(indices, before).point(lambda v: 255 if v == 0 else 0))
+        frame.putpalette(colors)
+        images.append(frame)
+        before = indices
     images[0].save(path, save_all=True, append_images=images[1:], duration=[round(t * 1000) for _, t in frames], loop=0,
-                   optimize=False, disposal=1)
+                   optimize=False, disposal=1, transparency=clear)
 
 
 def ppp_of(out):

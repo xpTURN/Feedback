@@ -30,6 +30,7 @@ namespace xpTURN.Feedback.Tests.Editor.Docs
         const string Prefix = "xpTURN.Feedback.";
         const string SamplesRoot = "Packages/com.xpturn.feedback.samples-dev";
         const string ScenePath = "Assets/DocImages.unity";
+        const string FloatersLab = "xpTURN.Feedback.Samples.GameFeelLabs.DamageFloatersLab, xpTURN.Feedback.Samples.GameFeelLabs.DamageFloaters";
         const BindingFlags Any = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         // the frames a new state takes to lay out and draw
         const int Settle = 20;
@@ -171,7 +172,7 @@ namespace xpTURN.Feedback.Tests.Editor.Docs
             }
         }
 
-        static bool PlayModeShot(Shot s) => s.state == "FirstKeep" || s.state == "Debugger" || s.state == "Layers";
+        static bool PlayModeShot(Shot s) => s.state == "Hero" || s.state == "FirstKeep" || s.state == "Debugger" || s.state == "Layers";
 
         static IEnumerable<int> Shoot(Shot shot)
         {
@@ -204,37 +205,99 @@ namespace xpTURN.Feedback.Tests.Editor.Docs
 
         // ---- the shots
 
-        // the README's head: the brick breaker's boss (shown — the game shows it later) hit, exploding and flashing the
-        // screen, each play scrubbed frame by frame in the Game view (its toolbar left out) and its last frame held.
-        // frames-<id>.txt lists the frames and their times
+        // the README's head: the Damage Floaters sample's dummy hit in four styles — five hits stacked in an image font, a
+        // judgment word, element colors thrown and a big hit counted up — in Play mode on a stepped clock (a frame each step,
+        // the sounds off), the sample's panels and the HUD hidden, the part right of the dummy's chest kept, where the
+        // numbers show. A style is cut once it reads — its floaters put back — and the next starts; the last frame, the big
+        // hit's number, is held. frames-<id>.txt lists the frames and their times
         static IEnumerable<int> Hero(Shot shot)
         {
-            OpenSample("Showcase/BrickBreaker/BrickBreaker.unity");
-            GameObject boss = Find<Transform>("Boss Body").gameObject;
-            boss.SetActive(true);
-            FeedbackPlayer flash = boss.GetComponents<FeedbackPlayer>().FirstOrDefault(p => p.m_Preset == null && p.m_Items.Any(i => i is ScreenFlashItem));
-            Check(flash != null, "no screen flash player on 'Boss Body'");
-            FeedbackPlayer[] hits = { Linking("Hit Critical"), Linking("Explosion"), flash };
-            EditorWindow game = Open("UnityEditor.GameView", new Rect(120, 100, 480, 300));
-            yield return Settle * 3;
-            var frames = new List<string>();
-            foreach (FeedbackPlayer hit in hits)
+            const float width = 480f, height = 270f, right = 120f, lift = 30f;
+            // a style's hits — the frame each lands on and its kind ('Five' is the sample's five hits) — and its last frame
+            (string style, (int at, string kind)[] hits, int end)[] parts =
             {
-                Check(PreviewSession.Start(hit, Args) == PreviewRefusal.None, "the preview did not start");
-                Check(PreviewSession.Current.ScrubState(out _, out double high, out _) == SeekRefusal.None, "the preview cannot seek");
-                int steps = (int)Math.Ceiling(high / FrameStep - 1e-6);
-                for (int k = 0; k <= steps; k++)
+                ("MultiHitStack", new[] { (0, "Five") }, 18),
+                ("JudgmentBanner", new[] { (0, "Critical") }, 18),
+                ("ElementScatter", new[] { (0, "Normal"), (5, "Weak"), (10, "Normal") }, 22),
+                ("FullCombo", new[] { (0, "Big") }, 48),
+            };
+            // each landing's damage, in turn — the sample draws a burst's later damages on later frames, where the editor's
+            // own draws from the same random state would change them
+            int[] damages = { 132, 196, 118, 287, 126, 264, 124, 187, 109, 64280 };
+            int landed = 0;
+            Type labType = Type.GetType(FloatersLab);
+            Check(labType != null, "no Damage Floaters lab");
+            OpenSample("GameFeelLabs/DamageFloaters/DamageFloaters.unity");
+            EditorWindow game = Open("UnityEditor.GameView", new Rect(120, 100, 960, 540 + GameToolbar));
+            yield return Settle * 3;
+            foreach (int w in EnterPlay())
+                yield return w;
+            Time.captureDeltaTime = (float)FrameStep;
+            AudioListener.volume = 0f;
+            EditorApplication.isPaused = true;
+            yield return Settle;
+            var lab = Resources.FindObjectsOfTypeAll(labType).OfType<Component>().FirstOrDefault(c => c.gameObject.scene.IsValid());
+            Check(lab != null, "no Damage Floaters lab in the scene");
+            Check((int)labType.GetProperty("Made").GetValue(lab) > 0, "the lab made no floaters");
+            var layer = (RectTransform)labType.GetProperty("Layer").GetValue(lab);
+            Canvas own = layer.GetComponentInParent<Canvas>();
+            foreach (Canvas c in InScene<Canvas>())
+                if (c.isRootCanvas && c != own)
+                    c.enabled = false;
+            foreach (Transform child in own.transform)
+                if (child != layer)
+                    child.gameObject.SetActive(false);
+            MethodInfo setStyle = labType.GetMethod("SetStyle"), hit = labType.GetMethod("Hit"), fiveHits = labType.GetMethod("FiveHits");
+            FieldInfo queued = labType.GetField("m_Queued", Any), damageOf = labType.GetField("s_DamageOf", Any), seed = labType.GetField("m_Seed", Any);
+            Type kind = labType.GetNestedType("Kind");
+            Check(setStyle != null && hit != null && fiveHits != null && queued != null && damageOf != null && seed != null && kind != null, "the lab has no SetStyle, Hit, FiveHits, queue, damage hook, seed or Kind");
+            damageOf.SetValue(null, (Func<int, int>)(_ => damages[Math.Min(landed++, damages.Length - 1)]));
+            Vector3 chest = Camera.main.WorldToViewportPoint(Find<Transform>("Chest").position);
+            float viewHeight = game.position.height - GameToolbar;
+            Rect crop = new Rect(Mathf.Round(chest.x * game.position.width - width / 2f + right), Mathf.Round(GameToolbar + (1f - chest.y) * viewHeight - height / 2f - lift), width, height);
+            Check(crop.xMin >= 0f && crop.yMin >= GameToolbar && crop.xMax <= game.position.width && crop.yMax <= game.position.height - Corner, $"the chest's part {crop} is outside the Game view");
+            // the sample's draws (a hit's place, an element's color) from a state of their own: the editor draws from the same
+            // state while a frame is captured
+            UnityEngine.Random.InitState(20251108);
+            UnityEngine.Random.State random = UnityEngine.Random.state;
+            var frames = new List<string>();
+            foreach ((string style, (int at, string kind)[] hits, int end) in parts)
+            {
+                FieldInfo index = labType.GetField(style);
+                Check(index != null, "no style " + style);
+                setStyle.Invoke(lab, new[] { index.GetValue(null) });
+                // the sample seeds each landing's play one on from the last: Element Scatter's three, 53 to 55, throw up, right
+                // and left — apart, where the seeds that come in turn throw two the same way
+                if (style == "ElementScatter")
+                    seed.SetValue(lab, 52u);
+                for (int k = 0; k <= end; k++)
                 {
-                    Check(PreviewSession.Current != null && PreviewSession.Current.Scrub(Math.Min(k * FrameStep, high)) == SeekRefusal.None, $"the scrub to {k * FrameStep:F2} s");
-                    EditorApplication.QueuePlayerLoopUpdate();
-                    string name = $"{shot.id}-f{frames.Count:000}";
-                    foreach (int w in Capture(game, Rect.MinMaxRect(0, GameToolbar, game.position.width, game.position.height - Corner), name))
+                    foreach ((int at, string name) in hits)
+                    {
+                        if (at != k)
+                            continue;
+                        UnityEngine.Random.state = random;
+                        if (name == "Five")
+                            fiveHits.Invoke(lab, null);
+                        else
+                            hit.Invoke(lab, new[] { Enum.Parse(kind, name) });
+                        random = UnityEngine.Random.state;
+                    }
+                    EditorApplication.Step();
+                    string frame = $"{shot.id}-f{frames.Count:000}";
+                    foreach (int w in Capture(game, crop, frame))
                         yield return w;
-                    frames.Add(name + " " + F(k == steps ? HeldFrame : FrameStep));
+                    frames.Add(frame + " " + F(FrameStep));
                 }
-                PreviewSession.Current?.Stop();
-                yield return Settle;
+                Check((int)queued.GetValue(lab) == 0 && layer.GetComponentsInChildren<FeedbackPlayer>().Any(p => p.IsPlaying), style + " is not playing at its last frame");
+                foreach (FeedbackPlayer p in layer.GetComponentsInChildren<FeedbackPlayer>())
+                    p.Restore();
+                Log($"{style} {frames.Count} frames");
             }
+            damageOf.SetValue(null, null);
+            Check(landed == damages.Length, $"{landed} landings for {damages.Length} damages");
+            string held = frames[frames.Count - 1];
+            frames[frames.Count - 1] = held.Substring(0, held.IndexOf(' ')) + " " + F(HeldFrame);
             File.WriteAllLines(Path.Combine(s_Out, $"frames-{shot.id}.txt"), frames);
         }
 

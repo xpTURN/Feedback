@@ -4,9 +4,9 @@
 
 > この文書は英語の [README](README.md) の翻訳です。内容が異なる場合は英語版を正とします。
 
-<!-- english: 1b2800952d2c -->
+<!-- english: b181bbd3c906 -->
 
-![ブロック崩しのボスに再生したフィードバック — クリティカルヒット・爆発・画面フラッシュ — を Game ビューでプレビューした様子](com.xpturn.feedback/Documentation~/images/hero.gif)
+![Damage Floaters サンプルのダミーに出したダメージ数字 — イメージフォントで積み重なる 5 ヒット・判定ワード・飛び散る属性色・カウントアップする大ダメージ — を Game ビューで再生した様子](com.xpturn.feedback/Documentation~/images/hero.gif)
 
 Unity 6 向けのゲームフィール・フィードバックです。ヒット・ジャンプ・ボタンの手応えを生む動き・フラッシュ・シェイク・一時停止を
 作ります。Feedback Player はアイテムのリストを持ちます。多くはターゲット（値を書き込む先）とモーション（その値が時間とともに

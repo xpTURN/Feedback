@@ -1,6 +1,6 @@
 # xpTURN.Feedback
 
-![Feedbacks on a brick breaker's boss — a critical hit, an explosion and a screen flash — previewed in the Game view](Documentation~/images/hero.gif)
+![Damage numbers on the Damage Floaters sample's dummy — five hits stacked in an image font, a judgment word, element colors thrown and a big hit counted up — played in the Game view](Documentation~/images/hero.gif)
 
 Game feel feedbacks for Unity 6: the motions, flashes, shakes and pauses that make a hit, a jump or a button read. A
 Feedback Player holds a list of items; most are a target (the value it writes) with a motion (how that value moves over

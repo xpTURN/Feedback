@@ -3,7 +3,7 @@
 # letter changed is not) and a GIF's frames and times. Run: python3 tools/doc-images/post_test.py
 import os, sys, tempfile, unittest
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageChops, ImageDraw, ImageFont
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import post  # noqa: E402
@@ -75,6 +75,25 @@ class PostTests(unittest.TestCase):
             self.assertEqual([d for _, d in read], [40, 40, 600])
             self.assertTrue(post.same_gif(one, two))
             self.assertFalse(post.same_gif(one, other))
+
+    def test_gif_frames_keep_their_pixels(self):
+        # a frame is written with what did not move transparent — read back, each is its whole picture again (boxes of a
+        # few colors: the palette holds them all)
+        def boxes(x, color):
+            img = Image.new("RGB", (160, 90), (56, 56, 56))
+            d = ImageDraw.Draw(img)
+            d.rectangle((10, 10, 150, 30), fill=(80, 80, 80))
+            d.rectangle((x, 40, x + 30, 70), fill=color)
+            return img
+        with tempfile.TemporaryDirectory() as t:
+            frames = [(boxes(20, (220, 60, 40)), 0.04), (boxes(20, (220, 60, 40)), 0.04), (boxes(50, (220, 60, 40)), 0.04),
+                      (boxes(50, (40, 200, 90)), 0.6)]
+            path = os.path.join(t, "a.gif")
+            post.write_gif(frames, path)
+            read = post.frames_of(path)
+            self.assertEqual(len(read), len(frames))
+            for (want, _), (got, _) in zip(frames, read):
+                self.assertIsNone(ImageChops.difference(want, got).getbbox())
 
 
 if __name__ == "__main__":
