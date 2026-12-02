@@ -553,6 +553,205 @@ namespace xpTURN.Feedback.Tests
             LogAssert.NoUnexpectedReceived();
         }
 
+        // ---- an emptied text: TMP rebuilds it with no OnPreRenderText and clears its mesh — the Character feedbacks draw
+        // nothing on it, on a canvas text and a 3D one, and the text's next characters take the kept values
+
+        TMP_Text Either(bool world, string text)
+        {
+            if (!world)
+                return Text(text);
+            var go = new GameObject("tmp3d");
+            m_Made.Add(go);
+            var t = go.AddComponent<TextMeshPro>();
+            t.text = text;
+            return t;
+        }
+
+        // the vertices drawn: off zero in the meshes the text shows — a canvas text's renderer and its sub-meshes', a 3D text's
+        static int Drawn(TMP_Text t)
+        {
+            int n = 0;
+            if (t is TextMeshProUGUI ui)
+            {
+                n += Drawn(ui.canvasRenderer.GetMesh());
+                foreach (TMP_SubMeshUI s in ui.GetComponentsInChildren<TMP_SubMeshUI>(true))
+                    n += Drawn(s.canvasRenderer.GetMesh());
+            }
+            else
+                n += Drawn(t.mesh);
+            return n;
+        }
+
+        static int Drawn(Mesh m)
+        {
+            if (m == null)
+                return 0;
+            int n = 0;
+            foreach (Vector3 v in m.vertices)
+            {
+                if (v != Vector3.zero)
+                    n++;
+            }
+            return n;
+        }
+
+        static readonly char[] s_None = new char[4];
+
+        static void Empty(TMP_Text t, int how)
+        {
+            if (how == 0)
+                t.text = "";
+            else
+                t.SetText(s_None, 0, 0);
+        }
+
+        // the characters gather from a scatter — Share, so each character's motion runs the whole item
+        static TweenMotion Gather()
+        {
+            TweenParams p = TweenParams.Default;
+            p.m_Mode = TweenMode.From;
+            p.m_From = new Vector4(1.2f, 30f, 0f, 0f);
+            return new TweenMotion { m_Params = p };
+        }
+
+        static IEnumerator Watch(TMP_Text t, int[] drawn)
+        {
+            for (int f = 0; f < drawn.Length; f++)
+            {
+                yield return null;
+                drawn[f] = Drawn(t);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator CW31_AnEmptiedTextDrawsNothing([Values(false, true)] bool world, [Values(0, 1)] int how)
+        {
+            Time.captureDeltaTime = 1f / 60f;
+            TMP_Text t = Either(world, "CRITICAL!");
+            yield return null;
+            Player(t.gameObject, new TMPCharacterSpreadItem(), t, Gather(), 0.5f).Play();
+            for (int f = 0; f < 4; f++)
+                yield return null;
+            int before = Drawn(t);
+            Empty(t, how);
+            var drawn = new int[6];
+            yield return Watch(t, drawn);
+            Assert.That(before, Is.GreaterThan(0), "drawn before");
+            Assert.That(drawn, Is.All.EqualTo(0), "nothing drawn from the frame the text is emptied");
+        }
+
+        [UnityTest]
+        public IEnumerator CW32_ARefilledTextTakesTheKeptValue([Values(false, true)] bool world)
+        {
+            Time.captureDeltaTime = 1f / 60f;
+            TMP_Text t = Either(world, "CRITICAL!");
+            yield return null;
+            Player(t.gameObject, new TMPCharacterOffsetItem { m_Stagger = 0f }, t, TweenTo(new Vector4(0f, 1f, 0f, 0f)), 0.05f).Play();
+            for (int f = 0; f < 10; f++)
+                yield return null;
+            Empty(t, 0);
+            for (int f = 0; f < 3; f++)
+                yield return null;
+            t.text = "XY";
+            for (int f = 0; f < 3; f++)
+                yield return null;
+            TMP_CharacterInfo c = t.textInfo.characterInfo[0];
+            Assert.That(t.textInfo.characterCount, Is.EqualTo(2));
+            Assert.That(Shift(t, 0).y, Is.EqualTo(Size(c)).Within(Eps * Size(c)), "the kept offset moves the new characters");
+        }
+
+        // a Stop with Revert and a Restore on a running play, and a Stop with Revert with the player destroyed in the frame the
+        // text is emptied (its slot, let go, puts its copy back at the next frame's Revert — after TMP emptied the mesh):
+        // nothing drawn after, and the next characters at rest
+        [UnityTest]
+        public IEnumerator CW33_PuttingBackAnEmptiedText([Values(0, 1, 2)] int how, [Values(false, true)] bool world)
+        {
+            Time.captureDeltaTime = 1f / 60f;
+            TMP_Text t = Either(world, "CRITICAL!");
+            yield return null;
+            var host = new GameObject("host");
+            m_Made.Add(host);
+            FeedbackPlayer p = Player(host, new TMPCharacterOffsetItem { m_Stagger = 0f }, t, TweenTo(new Vector4(0f, 1f, 0f, 0f)), 2f);
+            p.Play();
+            for (int f = 0; f < 10; f++)
+                yield return null;
+            Empty(t, 0);
+            if (how == 2)
+            {
+                p.Stop(StopMode.Revert);
+                Object.Destroy(p);
+            }
+            for (int f = 0; f < 2; f++)
+                yield return null;
+            if (how == 0)
+                p.Stop(StopMode.Revert);
+            else if (how == 1)
+                p.Restore();
+            var drawn = new int[3];
+            yield return Watch(t, drawn);
+            t.text = "AB";
+            for (int f = 0; f < 3; f++)
+                yield return null;
+            Assert.That(drawn, Is.All.EqualTo(0), "nothing drawn after it");
+            Assert.That(Shift(t, 0).y, Is.EqualTo(0f).Within(Eps), "the next characters at rest");
+        }
+
+        [UnityTest]
+        public IEnumerator CW34_EmptiedWhileInactive()
+        {
+            Time.captureDeltaTime = 1f / 60f;
+            TMP_Text t = Text("CRITICAL!");
+            yield return null;
+            Player(t.transform.parent.gameObject, new TMPCharacterSpreadItem(), t, Gather(), 2f).Play();
+            for (int f = 0; f < 4; f++)
+                yield return null;
+            t.gameObject.SetActive(false);
+            Empty(t, 0);
+            for (int f = 0; f < 3; f++)
+                yield return null;
+            t.gameObject.SetActive(true);
+            var drawn = new int[4];
+            yield return Watch(t, drawn);
+            Assert.That(drawn, Is.All.EqualTo(0));
+        }
+
+        // Ω comes from the fallback font, on a sub-mesh
+        [UnityTest]
+        public IEnumerator CW35_EmptiedWithASubMesh()
+        {
+            Time.captureDeltaTime = 1f / 60f;
+            TMP_Text t = Text("AΩB");
+            yield return null;
+            Player(t.gameObject, new TMPCharacterSpreadItem(), t, Gather(), 0.5f).Play();
+            for (int f = 0; f < 4; f++)
+                yield return null;
+            int subs = t.GetComponentsInChildren<TMP_SubMeshUI>(true).Length;
+            Empty(t, 0);
+            var drawn = new int[4];
+            yield return Watch(t, drawn);
+            Assert.That(subs, Is.GreaterThan(0), "a sub-mesh");
+            Assert.That(drawn, Is.All.EqualTo(0));
+        }
+
+        [UnityTest]
+        public IEnumerator CW36_ASetTextEmptiesTheTextInThePlay()
+        {
+            Time.captureDeltaTime = 1f / 60f;
+            TMP_Text t = Text("CRITICAL!");
+            yield return null;
+            FeedbackPlayer p = Player(t.gameObject, new TMPCharacterSpreadItem(), t, Gather(), 0.5f);
+            var set = new TMPTextItem { m_Text = "" };
+            set.m_Timing.m_Delay = 0.1f;
+            set.m_Target = new TargetRef { m_Mode = TargetRefMode.Direct, m_Object = t, m_Path = "", m_Anchor = "" };
+            set.m_Motion = new SetMotion();
+            p.m_Items.Add(set);
+            p.Play();
+            var drawn = new int[20];
+            yield return Watch(t, drawn);
+            Assert.That(drawn[0], Is.GreaterThan(0), "drawn before the Set Text");
+            Assert.That(drawn[19], Is.EqualTo(0), "nothing drawn after it");
+        }
+
         static long s_Baseline = -1;
 
         static IEnumerator Baseline()

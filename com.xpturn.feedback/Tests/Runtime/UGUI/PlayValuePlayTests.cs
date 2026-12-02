@@ -321,5 +321,112 @@ namespace xpTURN.Feedback.Tests
             Assert.That(positive, Is.GreaterThanOrEqualTo(4), "the positive control");
             Assert.That(allocating, Is.LessThanOrEqualTo(idleAllocating + 3), "the plays allocate nothing once warm");
         }
+
+        // ---- a play's start reads the text it will put back: a Count To and a Set Text played again and again, the text set
+        // before each play — as a string, no allocation; with SetText(char[]), the first read after it makes a string (the
+        // documentation says so — judged in a player: the editor's SetText(char[]) makes TMP's string itself)
+
+        static readonly char[] s_Number = "12,345".ToCharArray();
+
+        [UnityTest]
+        public IEnumerator TF65_TheTextReadAtAPlaysStart([Values(false, true)] bool chars)
+        {
+            LogAssert.ignoreFailingMessages = true;
+            Time.captureDeltaTime = Dt;
+            TMP_Text t = Text(), s = Text();
+            FeedbackPlayer count = Counter(t, TMPCountSource.Field, "{0:0}", 0f);
+            var set = new TMPTextItem { m_Text = "set", m_Motion = new SetMotion() };
+            set.m_Target = new TargetRef { m_Mode = TargetRefMode.Direct, m_Object = s, m_Path = "", m_Anchor = "" };
+            FeedbackPlayer text = Host(set);
+            using ProfilerRecorder rec = ProfilerRecorder.StartNew(ProfilerCategory.Memory, "GC Allocated In Frame");
+            yield return null;
+            count.EnsureRuntime();
+            text.EnsureRuntime();
+            for (int f = 0; f < 20; f++)
+            {
+                Again(count, t, chars);
+                Again(text, s, chars);
+                yield return null;
+            }
+            count.Restore();
+            text.Restore();
+            for (int f = 0; f < 5; f++)
+                yield return null;
+            var idle = new List<long>();
+            for (int f = 0; f < 31; f++)
+            {
+                yield return null;
+                idle.Add(rec.LastValue);
+            }
+            idle.Sort();
+            long baseline = idle[15];
+            int idleAllocating = 0;
+            foreach (long v in idle)
+                if (v - baseline >= 32)
+                    idleAllocating++;
+            int allocating = 0;
+            for (int f = 0; f < 120; f++)
+            {
+                Again(count, t, chars);
+                Again(text, s, chars);
+                yield return null;
+                if (f > 2 && rec.LastValue - baseline >= 32)
+                    allocating++;
+            }
+            int positive = 0;
+            for (int f = 0; f < 5; f++)
+            {
+                _ = new byte[8192];
+                yield return null;
+                if (rec.LastValue - baseline >= 4000)
+                    positive++;
+            }
+            Debug.Log($"PROBE TF65 chars {chars} · baseline {baseline} · idle allocating frames {idleAllocating}/31 · allocating frames {allocating}/117 · positive {positive}/5");
+            if (Application.isEditor)
+                Assert.Ignore("the editor's SetText(char[]) makes TMP's string itself — judged in a player");
+            Assert.That(positive, Is.GreaterThanOrEqualTo(4), "the positive control");
+            if (chars)
+                Assert.That(allocating, Is.GreaterThanOrEqualTo(117 - 3), "a string at each play's start — if TMP keeps it now, the documentation's sentence goes");
+            else
+                Assert.That(allocating, Is.LessThanOrEqualTo(idleAllocating + 3), "a text set as a string: no allocation");
+        }
+
+        // the play put back first (a Restore — the play of length 0 has ended, a Revert would not reach it), then the text set
+        // again and the play started — a string, or characters
+        static void Again(FeedbackPlayer p, TMP_Text t, bool chars)
+        {
+            p.Restore();
+            if (chars)
+                t.SetText(s_Number, 0, s_Number.Length);
+            else
+                t.text = "12,345";
+            p.Play();
+        }
+
+        // ---- in a player, TMP's text getter gives the text from before a SetText(char[]) after the first read: when other
+        // code read the text first, the play puts back that older text (the documentation says so). The editor's
+        // SetText(char[]) keeps TMP's string, so there the play puts back the text it set
+
+        [UnityTest]
+        public IEnumerator TF66_PuttingBackAfterAnotherRead([Values(false, true)] bool readFirst)
+        {
+            Time.captureDeltaTime = Dt;
+            TMP_Text t = Text();
+            t.text = "before";
+            yield return null;
+            FeedbackPlayer p = Counter(t, TMPCountSource.Field, "{0:0}", 0.2f);
+            t.SetText(s_Number, 0, s_Number.Length);
+            string read = readFirst ? t.text : null;
+            p.Play();
+            for (int f = 0; f < 20; f++)
+                yield return null;
+            p.Restore();
+            yield return null;
+            string after = t.text;
+            Debug.Log($"PROBE TF66 read first {readFirst} ('{read}') · put back '{after}' · editor {Application.isEditor}");
+            bool older = readFirst && !Application.isEditor;
+            Assert.That(after, Is.EqualTo(older ? "before" : "12,345"),
+                older ? "a player's later read gives the text from before the SetText — if TMP keeps its string now, the documentation's sentence goes" : "the text the SetText wrote");
+        }
     }
 }

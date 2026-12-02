@@ -22,7 +22,7 @@
 #                the round trip of the others, Console 0
 #   --old-input  activeInputHandler 0 — the HUD's old-input notice and the round trip, Console 0
 #   --no-tmp     the clone's TMP Essential Resources removed — the round trip and the gallery's TMP parts off, Console 0
-#                (S4 without numbers · S7's popup without its TMP part)
+#                (S4 without numbers · S7's popup without its TMP part · S17 without floaters)
 #   --player     macOS players of 'Build Samples' — Mono development and release, IL2CPP arm64 development — toured with
 #                -sampleTour (tools/samples/tour_verdict.py): every one visits the available cards' scenes (2N + 1 stops), finds
 #                the method of every persistent UnityEvent call, plays the Showcase's game and logs no warning or error of ours;
@@ -262,8 +262,8 @@ EOF
     echo "-- no TMP Essential Resources"
     branch="${WORK}/samples-notmp-${version}"
     rm -rf "${branch}"; cp -c -R "${project}" "${branch}"; rm -rf "${branch}/Temp" "${branch}/Assets/TextMesh Pro" "${branch}/Assets/TextMesh Pro.meta"
-    editor "${out}/notmp.log" "${unity}" -batchmode -projectPath "${branch}" -runTests -testPlatform EditMode -testFilter 'SamplePlayTests\.KQ3|BasicsTests\.BQ09a|LabsTests\.LQ06|UIJuiceTests\.JQ08|ShowcaseTests\.WQ11' -testResults "${out}/notmp.xml"
-    python3 - "${out}/notmp.xml" <<'EOF' && pass "no TMP: the round trip · the gallery's TMP parts off · S4 · S7 · S13 without them · Console 0" || fail "no TMP"
+    editor "${out}/notmp.log" "${unity}" -batchmode -projectPath "${branch}" -runTests -testPlatform EditMode -testFilter 'SamplePlayTests\.KQ3|BasicsTests\.BQ09a|LabsTests\.LQ06|UIJuiceTests\.JQ08|ShowcaseTests\.WQ11|DamageFloatersTests\.DN09' -testResults "${out}/notmp.xml"
+    python3 - "${out}/notmp.xml" <<'EOF' && pass "no TMP: the round trip · the gallery's TMP parts off · S4 · S7 · S13 · S17 without them · Console 0" || fail "no TMP"
 import os, re, sys, xml.etree.ElementTree as ET
 f = sys.argv[1]
 run = re.search(r"<test-run [^>]*", open(f).read()) if os.path.exists(f) else None
@@ -271,7 +271,7 @@ c = {k: int(re.search(fr'\b{k}="(\d+)"', run.group(0)).group(1)) for k in ("tota
 suites = [f'{s.get("fullname")} @{s.get("site")}' for s in ET.parse(f).iter("test-suite")
           if s.get("result") == "Failed" and s.get("site") != "Child"] if run else []
 print(f"   no TMP: {c}" + (f" · suite failed {suites[:5]}" if suites else ""))
-sys.exit(0 if c and c["total"] == 5 and c["failed"] == 0 and not suites else 1)
+sys.exit(0 if c and c["total"] == 6 and c["failed"] == 0 and not suites else 1)
 EOF
   fi
 

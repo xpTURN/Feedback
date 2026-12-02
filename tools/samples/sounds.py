@@ -28,7 +28,7 @@ SOUNDS = [
 
 BUNDLES = {
     "Basics/Gallery/Art/Audio": ("Tone Loop", "Hit Heavy", "Blip"),
-    "GameFeelLabs/Art/Audio": ("Hit Light", "Hit Heavy", "Hit Critical", "Ambience Loop"),
+    "GameFeelLabs/Art/Audio": ("Hit Light", "Hit Heavy", "Hit Critical", "Ambience Loop", "Blip"),
     "Advanced/Art/Audio": ("Hit Light", "Hit Heavy", "Hit Critical", "Ambience Loop"),
     "Showcase/Art/Audio": ("Blip", "Break", "Boom", "Lose", "Hit Heavy"),
 }

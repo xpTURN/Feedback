@@ -538,7 +538,11 @@ under it say what to know before you use the group.
   An outline needs the font shader's keyword on the Mobile shaders, an underlay on every shader — FB-P07.
 - With Auto Size on, `TMP/Font Size` does nothing — FB-P06.
 - `TMP/Count To` formats with `{0:…}` and only `0 # , .`; its numbers are doubles, clamped at ±7.9e27 and shown exact to
-  15 significant digits. It allocates nothing in a player.
+  15 significant digits. It allocates nothing in a player, with one exception: when a play starts it reads the text it
+  will put back, and on a text last set with `SetText(char[])` that first read makes a string. TMP keeps that string
+  nowhere, so in a player a later read gives the text from before the `SetText` — if your own code read the text first,
+  the play puts back that older text. Set the text as a string before the play, or leave it as the Count To wrote it.
+  `TMP/Set Text` reads the text the same way when a play starts.
 - `TMP/Count To` with **To Source** Play Value counts to the play's value (`PlayArgs.WithValue`) — a damage number to the
   hit's damage — and to **To** when the play has none (the inspector's preview, a Timeline clip, a plain `Play()`). Two
   plays at once on one Count To both count to the value of the one that started last. With a Character feedback's

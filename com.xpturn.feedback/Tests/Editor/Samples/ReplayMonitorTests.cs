@@ -140,7 +140,7 @@ namespace xpTURN.Feedback.Tests.Editor.Samples
             SampleCatalog catalog = Catalogs().FirstOrDefault(c => c.Bundle == "Game Feel Labs");
             if (catalog == null)
                 Assert.Ignore("no Game Feel Labs bundle in this project");
-            Assert.That(catalog.Cards.Length, Is.EqualTo(7), "the bundle's cards");
+            Assert.That(catalog.Cards.Length, Is.EqualTo(8), "the bundle's cards");
             SampleCard card = catalog.Cards[6];
             string scene = AssetDatabase.GUIDToAssetPath(card.SceneGuid);
             Assert.That((card.Title, Path.GetFileName(scene), card.RequiredType, card.RequiresText), Is.EqualTo(("Replay Monitor", "ReplayMonitor.unity", LabType, "Video module")));

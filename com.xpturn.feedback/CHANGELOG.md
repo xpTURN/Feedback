@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.5.2] - 2026-12-02
+
+A Damage Floaters sample with nine ways to show a damage number, and Character feedbacks that no longer draw the old
+characters of an emptied TMP text. Requires Unity 6000.0.85f2 or later; no package dependencies.
+
+### Added
+- **Damage Floaters** sample in Game Feel Labs: nine ways to show a damage number on one dummy — a badge behind it, a
+  bouncing arc, a judgment word, a count-up, a multi-hit stack, element colors thrown in random directions, a scale punch
+  with an icon, a rolling HP meter and all of them in one hit. Each style is one floater prefab whose player picks what a
+  critical, a weak hit, a guard or a miss adds by intensity range and counts to the hit's damage with Count To. The numbers
+  use seven image fonts: TextMeshPro font assets whose glyphs are colored pictures, drawn with the TextMeshPro/Sprite
+  shader. It needs the Audio module.
+
+### Changed
+- The documentation no longer says a `TMP/Count To` allocates nothing in every case: a play's start reads its text,
+  which makes a string on a text last set with `SetText(char[])` and, in a player, gives the text from before the
+  `SetText` if something read it already.
+
+### Fixed
+- A Character feedback on a TMP text emptied before or during its play drew the characters the text had held, and a Stop
+  with Revert, a Restore or the player's end drew them again.
+
 ## [0.5.1] - 2026-12-02
 
 The package's tests compile only in a project that sets the scripting define `XPTURN_FEEDBACK_TESTS`. Requires Unity

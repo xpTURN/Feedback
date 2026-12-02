@@ -27,7 +27,7 @@ namespace xpTURN.Feedback.Tests.Editor.Samples
     {
         const BindingFlags All = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         static readonly Dictionary<FeedbackPlayer, int> s_Plays = new Dictionary<FeedbackPlayer, int>();
-        static readonly string[] s_Titles = { "Before / After", "Combat Hit Lab", "Camera Shake Lab", "Cinemachine Shake Lab", "Spring Playground", "PostFX Lab", "Replay Monitor" };
+        static readonly string[] s_Titles = { "Before / After", "Combat Hit Lab", "Camera Shake Lab", "Cinemachine Shake Lab", "Spring Playground", "PostFX Lab", "Replay Monitor", "Damage Floaters" };
 
         static string Scene(string name)
         {

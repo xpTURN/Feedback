@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7265114aa1e7f41ada19d74a427f9e13, type: 3}
+  m_Name: DamageFloatersCard
+  m_EditorClassIdentifier: xpTURN.Feedback.Samples::xpTURN.Feedback.Samples.SampleCard
+  Title: Damage Floaters
+  Try: 'Pick a style with Z and X, then hit the dummy: 1 a hit, 2 a critical, 3 a
+    big hit. C lands five hits at once and V keeps hitting on its own, with weak,
+    guard and miss mixed in. Set the time scale to 0.1 to read each style.'
+  See: 'Nine ways to show a damage number, each one floater prefab whose player holds
+    the whole show as feedback items: a badge behind the number, a bouncing arc,
+    a judgment word above it, a count-up that shakes harder as it climbs, a multi-hit
+    stack, element colors thrown in random directions, a scale punch with an icon,
+    an HP meter that rolls down, and all of them in one hit. The hit''s kind travels
+    as the play''s intensity, and each item takes or skips a kind by its intensity
+    range; the damage travels as the play''s value for Count To. The numbers use
+    image fonts: TextMeshPro font assets whose glyphs are colored pictures, drawn
+    with the TextMeshPro/Sprite shader. Each holds the digits, the capital letters
+    and , + - ! %; another character is drawn in the default font. In Before only
+    the plain number is left.'
+  Controls: "1 \xB7 Space \xB7 Left click \xB7 Gamepad South \u2014 hit \xB7 2 \xB7
+    West \u2014 critical \xB7 3 \xB7 North \u2014 big hit \xB7 Z X \xB7 D-pad left
+    right \u2014 style \xB7 C \xB7 D-pad down \u2014 five hits \xB7 V \xB7 D-pad
+    up \u2014 auto"
+  SceneGuid: 99d5955ea9d3e4bfdbc404fe6e57b3ef
+  SceneName: DamageFloaters
+  RequiredType: xpTURN.Feedback.Samples.GameFeelLabs.DamageFloatersLab, xpTURN.Feedback.Samples.GameFeelLabs.DamageFloaters
+  RequiresText: the Audio module
+  OpenInEditor: 0

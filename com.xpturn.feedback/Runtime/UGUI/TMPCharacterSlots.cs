@@ -365,6 +365,8 @@ namespace xpTURN.Feedback
             TMP_TextInfo info = m_Text.textInfo;
             if (info == null || info.meshInfo == null)
                 return;
+            if (Emptied(info))
+                return;
             bool reverse = m_Text.geometrySortingOrder == VertexSortingOrder.Reverse;
             if (!m_HasCopy)
                 Copy(info, reverse);
@@ -447,12 +449,24 @@ namespace xpTURN.Feedback
             if (!m_Written || m_Text == null)
                 return;
             TMP_TextInfo info = m_Text.textInfo;
-            if (info != null && info.meshInfo != null)
+            if (info != null && info.meshInfo != null && !Emptied(info))
             {
                 PutBack(info, m_Text.geometrySortingOrder == VertexSortingOrder.Reverse);
                 Upload();
             }
             m_Written = false;
+        }
+
+        // TMP drew no character: an emptied text rebuilds with no OnPreRenderText and its mesh cleared — the copy is the
+        // text's before, and nothing of ours shows
+        bool Emptied(TMP_TextInfo info)
+        {
+            if (info.characterCount != 0)
+                return false;
+            m_HasCopy = false;
+            m_Characters = 0;
+            m_Written = false;
+            return true;
         }
 
         // TMP's arrays as they are — a reverse sort mirrored back to characterInfo's order

@@ -328,7 +328,10 @@ container, the overlay canvases and volumes — when first used, and clean up wh
 Once a player has prepared, a play allocates nothing: playing, pausing and stopping every target and motion is tested to
 allocate no memory, and seeking, skipping and restoring on a list that mixes them. Allocations come when a player
 prepares — a **Lazy** player at its first play —, at the first play after the main camera changes, when plays are
-replaced many times within one frame, when a pool runs out and makes one more, and at a UnityEvent's first call.
+replaced many times within one frame, when a pool runs out and makes one more, at a UnityEvent's first call, when a
+`TMP/Count To` or `TMP/Set Text` play starts on a text last set with `SetText(char[])` (its first read makes a string),
+and the first time a text holds more characters than before (TMP grows its arrays, and a Character feedback's copy
+grows with them).
 [Performance](Performance.md) has the numbers.
 
 ## Unity Timeline
