@@ -87,7 +87,7 @@ namespace xpTURN.Feedback.Editor
 
         // an .asset path in Assets/ or a package of the project (not this package), in a folder that is there, free or a
         // Feedback Preset whose item types are all present — its name not starting with a dot, which Unity does not
-        // import
+        // import, nor past 250 bytes in UTF-8, and no control character in it; split at its last '/' on every platform
         static string CheckPath(string assetPath, PresetJsonReport report)
         {
             if (string.IsNullOrEmpty(assetPath))
@@ -101,9 +101,24 @@ namespace xpTURN.Feedback.Editor
                 report.Error("", null, "the asset path must end in .asset — " + path);
                 return null;
             }
-            if (Path.GetFileName(path).StartsWith(".", StringComparison.Ordinal))
+            int slash = path.LastIndexOf('/');
+            string name = path.Substring(slash + 1);
+            foreach (char c in path)
+            {
+                if (c < ' ')
+                {
+                    report.Error("", null, "a path cannot hold a control character — " + path);
+                    return null;
+                }
+            }
+            if (name.StartsWith(".", StringComparison.Ordinal))
             {
                 report.Error("", null, "Unity does not import a name that starts with a dot — " + path);
+                return null;
+            }
+            if (System.Text.Encoding.UTF8.GetByteCount(name) > 250)
+            {
+                report.Error("", null, "the name is longer than Unity takes (250 bytes in UTF-8) — " + path);
                 return null;
             }
             if (!path.StartsWith("Assets/", StringComparison.Ordinal) && !path.StartsWith("Packages/", StringComparison.Ordinal))
@@ -125,10 +140,10 @@ namespace xpTURN.Feedback.Editor
                     return null;
                 }
             }
-            string folder = Path.GetDirectoryName(path)?.Replace('\\', '/');
-            if (string.IsNullOrEmpty(folder) || !AssetDatabase.IsValidFolder(folder))
+            string folder = path.Substring(0, slash);
+            if (!AssetDatabase.IsValidFolder(folder))
             {
-                report.Error("", null, "no folder " + folder);
+                report.Error("", null, "no folder " + folder + " — " + path);
                 return null;
             }
             Object existing = AssetDatabase.LoadMainAssetAtPath(path);

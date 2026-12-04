@@ -72,7 +72,7 @@ reinstalled.
 ## Install
 
 - In the Package Manager, choose **+ > Add package from git URL…** and enter
-  `https://github.com/xpTURN/Feedback.git?path=/com.xpturn.feedback#v0.5.2`.
+  `https://github.com/xpTURN/Feedback.git?path=/com.xpturn.feedback#v0.6.0`.
 - Or choose **+ > Add package from disk…** and select `package.json` in the `com.xpturn.feedback` folder.
 - Or choose **+ > Add package from tarball…** and select the package's `.tgz`.
 - Or add it to `Packages/manifest.json` (a relative path starts from the `Packages` folder):
@@ -151,4 +151,5 @@ case.
   `testables`. Before a PlayMode run, in the Editor or in a player, the tests create three folders under `Assets/`
   (`FeedbackTestMaterial`, `FeedbackLinkerAssets`, `FeedbackTestAnimator`) and add a test scene from the package to the
   build list; both are removed when the run ends. A run that is killed leaves them; the next run of the same tests
-  removes them.
+  removes them. Tests in the category `DevProject` check the package's development projects, which install every
+  optional package — leave that category out in your project.

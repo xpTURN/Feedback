@@ -23,6 +23,9 @@ namespace xpTURN.Feedback
         internal TMPSpreadPattern Pattern;
         internal uint Seed;
         internal float Ratio;
+        internal float DownRatio;
+        // Skip Spaces: the characters are numbered and counted without the spaces, line breaks and others drawing nothing
+        internal bool SkipSpaces;
 
         internal static TMPCharacterShape Centre => new TMPCharacterShape { Pivot = new Vector2(0.5f, 0.5f) };
     }
@@ -99,7 +102,11 @@ namespace xpTURN.Feedback
         int[] m_CharMaterial = new int[0];
         int[] m_CharVertex = new int[0];
         float[] m_CharSize = new float[0];
+        // each character's number among the counted ones — one left out takes the next counted one's, the last one's after the
+        // last — and their count
+        int[] m_CharOrdinal = new int[0];
         int m_Characters;
+        int m_Counted;
         // the copy is TMP's mesh as it is now
         bool m_HasCopy;
         // the uploaded mesh holds our values
@@ -154,6 +161,7 @@ namespace xpTURN.Feedback
             Array.Resize(ref m_CharMaterial, count);
             Array.Resize(ref m_CharVertex, count);
             Array.Resize(ref m_CharSize, count);
+            Array.Resize(ref m_CharOrdinal, count);
         }
 
         void Room(int materials)
@@ -503,6 +511,7 @@ namespace xpTURN.Feedback
             m_Materials = materials;
             int count = info.characterCount;
             RoomForCharacters(count);
+            int counted = 0;
             for (int i = 0; i < count; i++)
             {
                 ref TMP_CharacterInfo ch = ref info.characterInfo[i];
@@ -510,8 +519,14 @@ namespace xpTURN.Feedback
                 m_CharVertex[i] = ch.isVisible ? ch.vertexIndex : -1;
                 m_CharMaterial[i] = ch.materialReferenceIndex;
                 m_CharSize[i] = ch.ascender - ch.descender;
+                m_CharOrdinal[i] = counted;
+                if (CharacterStagger.Counts(ch.character))
+                    counted++;
             }
+            for (int i = count - 1; i >= 0 && m_CharOrdinal[i] == counted; i--)
+                m_CharOrdinal[i] = counted - 1;
             m_Characters = count;
+            m_Counted = counted;
             m_HasCopy = true;
         }
 
@@ -758,12 +773,13 @@ namespace xpTURN.Feedback
                     {
                         // a spread: the move now, the turn about the centre as a term
                         pivot = new Vector2(0.5f, 0.5f);
+                        int j = shape.SkipSpaces && m_Counted > 0 ? m_CharOrdinal[i] : i;
                         if (shape.Pattern == TMPSpreadPattern.Alternate)
                         {
-                            offset.y += CharacterSpread.Alternate(i) * value.x * shape.Ratio;
+                            offset.y += ((j & 1) == 0 ? -shape.DownRatio : shape.Ratio) * value.x;
                             continue;
                         }
-                        CharacterSpread.Scatter(shape.Seed, i, out float x, out float y, out float sign);
+                        CharacterSpread.Scatter(shape.Seed, j, out float x, out float y, out float sign);
                         offset.x += x * value.x;
                         offset.y += y * value.x;
                         Turn(sign * value.y, out a, out b, out c2, out d2);
@@ -831,6 +847,11 @@ namespace xpTURN.Feedback
         Vector4 Persisted(int k, int i, int count)
         {
             ref Contribution c = ref m_Contributions[k];
+            if (c.Shape.SkipSpaces && m_Counted > 0)
+            {
+                i = m_CharOrdinal[i];
+                count = m_Counted;
+            }
             if (c.Interval)
             {
                 c.Evaluator.Evaluate(in c.State, IntervalTime(ref c, i, count), out MotionSample own);
@@ -849,8 +870,13 @@ namespace xpTURN.Feedback
             return new MotionTime(t, seconds);
         }
 
-        static Vector4 Offset(ref Contribution c, int i, int count)
+        Vector4 Offset(ref Contribution c, int i, int count)
         {
+            if (c.Shape.SkipSpaces && m_Counted > 0)
+            {
+                i = m_CharOrdinal[i];
+                count = m_Counted;
+            }
             if (c.Interval)
             {
                 MotionTime time = IntervalTime(ref c, i, count);

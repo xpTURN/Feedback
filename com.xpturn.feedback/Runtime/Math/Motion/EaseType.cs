@@ -67,7 +67,7 @@ namespace xpTURN.Feedback
         BounceOut = 29,
         /// <summary>Bounces at both ends.</summary>
         BounceInOut = 30,
-        /// <summary>Follows a curve you draw; where no curve is drawn, as in a Progress Bar, Linear.</summary>
+        /// <summary>Follows a curve you draw; where no curve is drawn, Linear.</summary>
         Custom = 31,
         /// <summary>Jumps in even steps (4 unless set) and holds between them; the last jump lands at the end.</summary>
         Steps = 32,

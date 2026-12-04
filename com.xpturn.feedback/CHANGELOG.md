@@ -1,5 +1,36 @@
 # Changelog
 
+## [0.6.0] - 2026-12-04
+
+Character feedbacks that skip spaces and move alternate characters down by a ratio of their own, Progress Bar
+moves along a curve, and preset JSON imports that handle Windows paths and long names. Requires Unity
+6000.0.85f2 or later; no package dependencies.
+
+### Added
+- `TMP/Character Spread` **Alternate Down Ratio**: under Alternate the first character from the left moves down by
+  X × Alternate Down Ratio and the next up by X × Alternate Ratio. Below 0 — the default, and a Spread saved before — it
+  is Alternate Ratio, as before.
+- Progress Bar **Move Curve**, **Decrease Move Curve** and **Increase Move Curve**, read when the paired ease is Custom,
+  and `ProgressBarSettings.MoveCurve`, `DecreaseMoveCurve` and `IncreaseMoveCurve` for one move. A move ends on the value
+  whatever the curve's last key; no curve or no keys moves linearly, as before. The curves are held by reference and
+  allocate nothing.
+- **Skip Spaces** on the Character feedbacks: the characters are numbered and counted without spaces, tabs, line breaks
+  and others a text draws nothing for, so `1 234` moves as `1234` and a second line follows the first by one Interval.
+  Characters a `TMP/Reveal` hides still count. Off by default.
+
+### Fixed
+- A preset JSON import on Windows splits the preset path at its last `/`: a `:` in the name is refused by Unity with its
+  reason, as on other platforms, instead of cutting the path, and `"`, `<`, `>` or `|` in it no longer throw out of
+  `FeedbackPresetJson.Import`. A control character in the path is refused before Unity is asked — Unity made such a
+  name, which Windows does not take. The `no folder` error names the path it was given.
+- A preset JSON import refuses a name past 250 bytes in UTF-8 before Unity is asked. In Unity 6000.0 and 6000.3 such a
+  name stopped an interactive Windows Editor on a "Moving file failed" dialog, and a name of 251 to 255 bytes left an
+  `.asset` file without its `.meta`.
+- The package's tests that list its public types — the documentation checks, the core assembly's public surface and the
+  enum goldens — count only the `xpTURN.Feedback` namespaces, so another package's source generator that adds a type to
+  every assembly no longer fails them.
+- The documentation check of the samples table passes on a checkout with Windows line endings.
+
 ## [0.5.2] - 2026-12-02
 
 A Damage Floaters sample with nine ways to show a damage number, and Character feedbacks that no longer draw the old

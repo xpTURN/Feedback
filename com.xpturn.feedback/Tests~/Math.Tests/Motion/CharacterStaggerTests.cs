@@ -3,7 +3,7 @@ using NUnit.Framework;
 namespace xpTURN.Feedback.Tests.Motion
 {
     // a character's share (mirrored backward) · its Tween window — every character ends inside the item · an Oscillate's lag
-    // of s · k turns
+    // of s · k turns · the characters Skip Spaces counts
     public sealed class CharacterStaggerTests
     {
         // a character's seconds — its share of the contribution's lag
@@ -193,6 +193,19 @@ namespace xpTURN.Feedback.Tests.Motion
             Assert.That(s3, Is.EqualTo(1e-6).Within(1e-7), "the fourth starts at twice its interval (float inputs)");
             CharacterStagger.IntervalTime(2 * 3 * 0.1 + 0.2, 3 * 0.1 * f, 0.2 * f, out double _, out float t3);
             Assert.That(t3, Is.EqualTo(0.5f).Within(1e-6f), "and runs twice the duration");
+        }
+
+        // ---- Skip Spaces counts a character a text draws: not a space (a no-break or an en space too), a tab, a line break,
+        // a control character (the overflow's end mark), a zero-width space or a soft hyphen · a letter, a digit, a sprite's
+        // private-use code, the missing-glyph square and a word joiner count
+
+        [Test]
+        public void S8_TheCountedCharacters()
+        {
+            foreach (char c in new[] { ' ', '\u00A0', '\u2002', '\u3000', '\t', '\n', '\r', '\u0003', '\u200B', '\u00AD' })
+                Assert.That(CharacterStagger.Counts(c), Is.False, $"U+{(int)c:X4} is left out");
+            foreach (char c in new[] { 'A', 'g', '1', ',', '-', '\uE000', '\u25A1', '\u2060', '\u4E00' })
+                Assert.That(CharacterStagger.Counts(c), Is.True, $"U+{(int)c:X4} counts");
         }
     }
 }

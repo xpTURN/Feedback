@@ -10,6 +10,10 @@ namespace xpTURN.Feedback
     {
         internal const float MaxStagger = 0.95f;
 
+        // a character Skip Spaces numbers and counts — not a space, a line break, a control character, a zero-width space or a
+        // soft hyphen (the characters a text draws nothing for); one a Reveal hides counts
+        internal static bool Counts(char c) => !(char.IsWhiteSpace(c) || char.IsControl(c) || c == '\u200B' || c == '\u00AD');
+
         internal static float Share(int index, int count, bool backward)
         {
             if (count <= 1)

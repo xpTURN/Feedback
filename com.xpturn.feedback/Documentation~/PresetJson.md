@@ -113,8 +113,9 @@ The file is refused, and nothing is written, for any of these: a key the item do
 nearest one —, a field the inspector does not show for the item's settings, a value of the wrong kind or out of its
 range, an asset that is not there or not of the field's type, a UnityEvent's listeners (add them in the inspector), an
 item's own `Target` as `Direct`, a `Format` above 1, a preset path outside `Assets/` and the project's embedded or
-local packages, a preset path Unity cannot make — a name that starts with a dot, or one Unity refuses with its reason
-in the Console —, and a preset in this package.
+local packages, a preset path Unity cannot make — a name that starts with a dot, a control character in the path, a
+name past 250 bytes (a character outside ASCII counts two to four), or one Unity refuses with its reason in the
+Console —, and a preset in this package.
 
 A feedback whose package or module is not installed is written with a warning, as the Add menu adds it, dimmed; so is a
 feedback of yours in an assembly builds do not have. `Infinite` on a motion that has no use for it is written with a
@@ -403,42 +404,50 @@ The keys an item has besides those above and its motion's parameters. A feedback
 |  | `Stagger Mode` | Share · Interval | — |
 |  | `Interval` | a number ≥ 0 | Interval (s) |
 |  | `Characters` | a whole number ≥ 1 | Characters (sets the length) |
+|  | `Skip Spaces` | true · false | — |
 | `TMP/Character Color` | `Stagger` | a number, 0 – 0.95 | — |
 |  | `Order` | Forward · Backward | — |
 |  | `Stagger Mode` | Share · Interval | — |
 |  | `Interval` | a number ≥ 0 | Interval (s) |
 |  | `Characters` | a whole number ≥ 1 | Characters (sets the length) |
+|  | `Skip Spaces` | true · false | — |
 | `TMP/Character Offset` | `Stagger` | a number, 0 – 0.95 | — |
 |  | `Order` | Forward · Backward | — |
 |  | `Stagger Mode` | Share · Interval | — |
 |  | `Interval` | a number ≥ 0 | Interval (s) |
 |  | `Characters` | a whole number ≥ 1 | Characters (sets the length) |
+|  | `Skip Spaces` | true · false | — |
 | `TMP/Character Rotation` | `Stagger` | a number, 0 – 0.95 | — |
 |  | `Order` | Forward · Backward | — |
 |  | `Stagger Mode` | Share · Interval | — |
 |  | `Interval` | a number ≥ 0 | Interval (s) |
 |  | `Characters` | a whole number ≥ 1 | Characters (sets the length) |
+|  | `Skip Spaces` | true · false | — |
 |  | `Pivot` | [x, y] | — |
 | `TMP/Character Scale` | `Stagger` | a number, 0 – 0.95 | — |
 |  | `Order` | Forward · Backward | — |
 |  | `Stagger Mode` | Share · Interval | — |
 |  | `Interval` | a number ≥ 0 | Interval (s) |
 |  | `Characters` | a whole number ≥ 1 | Characters (sets the length) |
+|  | `Skip Spaces` | true · false | — |
 |  | `Pivot` | [x, y] | — |
 | `TMP/Character Scale XY` | `Stagger` | a number, 0 – 0.95 | — |
 |  | `Order` | Forward · Backward | — |
 |  | `Stagger Mode` | Share · Interval | — |
 |  | `Interval` | a number ≥ 0 | Interval (s) |
 |  | `Characters` | a whole number ≥ 1 | Characters (sets the length) |
+|  | `Skip Spaces` | true · false | — |
 |  | `Pivot` | [x, y] | — |
 | `TMP/Character Spread` | `Stagger` | a number, 0 – 0.95 | — |
 |  | `Order` | Forward · Backward | — |
 |  | `Stagger Mode` | Share · Interval | — |
 |  | `Interval` | a number ≥ 0 | Interval (s) |
 |  | `Characters` | a whole number ≥ 1 | Characters (sets the length) |
+|  | `Skip Spaces` | true · false | — |
 |  | `Pattern` | Scatter · Alternate | — |
 |  | `Seed` | a whole number | — |
 |  | `Alternate Ratio` | a number | — |
+|  | `Alternate Down Ratio` | a number | Alternate Down Ratio (below 0 = Alternate Ratio) |
 | `TMP/Count To` | `From` | a number | — |
 |  | `To` | a number | — |
 |  | `Format` | text | — |

@@ -169,6 +169,7 @@ namespace xpTURN.Feedback.Tests.Editor
             var pinned = new HashSet<Type>(Golden.Select(g => g.Enum));
             var missing = new[] { typeof(FeedbackItem).Assembly, typeof(StartRule).Assembly }.Distinct()
                 .SelectMany(a => a.GetExportedTypes())
+                .Where(t => Docs.DocSources.OwnNamespace(t.Namespace))
                 .Where(t => t.IsEnum && !pinned.Contains(t))
                 .Select(t => t.Name);
             Assert.That(missing, Is.Empty, "a public enum without rows — its values are not pinned");

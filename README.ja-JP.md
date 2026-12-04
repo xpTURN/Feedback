@@ -4,7 +4,7 @@
 
 > この文書は英語の [README](README.md) の翻訳です。内容が異なる場合は英語版を正とします。
 
-<!-- english: b181bbd3c906 -->
+<!-- english: 3b53163b32de -->
 
 ![Damage Floaters サンプルのダミーに出したダメージ数字 — イメージフォントで積み重なる 5 ヒット・判定ワード・飛び散る属性色・カウントアップする大ダメージ — を Game ビューで再生した様子](com.xpturn.feedback/Documentation~/images/hero.gif)
 
@@ -76,7 +76,7 @@ Cinemachine 3.1.7、Input System 1.20.1、UniTask 2.5.11、Timeline 1.8.13（Uni
 ## インストール
 
 - Package Manager で **+ > Add package from git URL…** を選び、
-  `https://github.com/xpTURN/Feedback.git?path=/com.xpturn.feedback#v0.5.2` を入力します。
+  `https://github.com/xpTURN/Feedback.git?path=/com.xpturn.feedback#v0.6.0` を入力します。
 - または **+ > Add package from disk…** を選び、`com.xpturn.feedback` フォルダーの `package.json` を選びます。
 - または **+ > Add package from tarball…** を選び、パッケージの `.tgz` を選びます。
 - または `Packages/manifest.json` に追加します（相対パスは `Packages` フォルダーから始まります）：
@@ -158,3 +158,5 @@ git やレジストリでインストールした場合、パッケージのフ�
   必要です。PlayMode の実行前に、エディターでもプレイヤーでも、テストが `Assets/` の下に 3 つのフォルダー
   （`FeedbackTestMaterial`、`FeedbackLinkerAssets`、`FeedbackTestAnimator`）を作り、パッケージのテストシーンをひとつビルド
   リストに加えます。どちらも実行が終わると削除されます。強制終了した実行はそれらを残し、同じテストの次の実行が削除します。
+  カテゴリー `DevProject` のテストは、オプションのパッケージをすべてインストールしたパッケージの開発プロジェクトを確認します
+  — あなたのプロジェクトではそのカテゴリーを除いて実行してください。

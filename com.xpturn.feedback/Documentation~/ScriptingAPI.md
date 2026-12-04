@@ -896,9 +896,11 @@ times **Text Multiplier** with **Format**. The bars move in the Update stage.
 Each move has a time and an ease, paired with the delays: **Move Duration** and **Move Ease** for the moves made at
 once — the foreground on a loss — **Decrease Move Duration** and **Decrease Move Ease** for the decrease bar's after
 **Decrease Delay**, and **Increase Move Duration** and **Increase Move Ease** for the foreground's after
-**Increase Delay**; a delayed move's time below 0 takes **Move Duration**, as a new bar's do. `Settings` reads and
-writes them and the delays as one [`ProgressBarSettings`](#progressbarsettings), and `SetValue(value, settings)` moves
-with its own for that move only — a heavy hit can drain slower than a light one.
+**Increase Delay**; a delayed move's time below 0 takes **Move Duration**, as a new bar's do. A **Custom** ease follows
+the curve beside it — **Move Curve**, **Decrease Move Curve** or **Increase Move Curve** — time 0 to 1 over the move,
+value 0 to 1 from the start to the value. `Settings` reads and writes them and the delays as one
+[`ProgressBarSettings`](#progressbarsettings), and `SetValue(value, settings)` moves with its own for that move only —
+a heavy hit can drain slower than a light one.
 
 **Notes**
 
@@ -912,11 +914,12 @@ with its own for that move only — a heavy hit can drain slower than a light on
 - With **Follow Base Scale** as well, it runs on unscaled time times `FeedbackTimeScale.BaseScale`: a hit stop or slow
   motion does not slow it, the game's pause stops it — the delays and the bump too. Without **Unscaled** it is ignored.
 - A move takes its time and ease when it starts: a change through the fields or `Settings` during a move applies from
-  the next one.
+  the next one. A curve is taken by reference: editing its keys changes the move under way.
 - The bars under another — the increase bar on a loss, the decrease bar on a gain — move at once with **Move Duration**
   and **Move Ease**, hidden by the bar above; on a gain the increase bar shows the value at once.
-- An ease that passes its end (Back, Elastic) passes the value and stops at the bar's ends. **Custom** moves linearly —
-  a bar has no curve to draw — and **Steps** in 4 steps.
+- An ease that passes its end (Back, Elastic, a curve above 1) passes the value and stops at the bar's ends. **Custom**
+  with no curve, or a curve of no keys, moves linearly; a move ends on the value whatever the curve's last key, where a
+  motion's Custom ease ends at the curve's end. **Steps** moves in 4 steps.
 - In a project without TextMesh Pro's Essential Resources, a bar with a **Text** logs a warning in the Editor and
   development builds.
 
@@ -928,11 +931,14 @@ How a ProgressBar's bars move to a new value — the moves made at once, the mov
 | Member | Description |
 |---|---|
 | `float DecreaseDelay` | Seconds the decrease bar keeps a loss before it follows. |
+| `AnimationCurve DecreaseMoveCurve` | The curve DecreaseMoveEase follows when it is Custom; null or no keys moves linearly. |
 | `float DecreaseMoveDuration` | Seconds of the decrease bar's move after the decrease delay; below 0 it takes MoveDuration. |
 | `EaseType DecreaseMoveEase` | The ease of the decrease bar's move after the decrease delay. |
 | `float IncreaseDelay` | Seconds the foreground waits on a gain before it follows. |
+| `AnimationCurve IncreaseMoveCurve` | The curve IncreaseMoveEase follows when it is Custom; null or no keys moves linearly. |
 | `float IncreaseMoveDuration` | Seconds of the foreground's move after the increase delay, on a gain; below 0 it takes MoveDuration. |
 | `EaseType IncreaseMoveEase` | The ease of the foreground's move after the increase delay. |
+| `AnimationCurve MoveCurve` | The curve MoveEase follows when it is Custom — time 0 to 1 over the move, value 0 to 1 from the start to the value; null or no keys moves linearly. Held by reference. |
 | `float MoveDuration` | Seconds of the moves made at once — the foreground on a loss. |
 | `EaseType MoveEase` | The ease of the moves made at once. |
 | `static ProgressBarSettings Default { get; }` | A new bar's settings: 0.25 s Linear moves, at once and after each delay, and 0.5 s delays. |
@@ -941,7 +947,8 @@ How a ProgressBar's bars move to a new value — the moves made at once, the mov
 A ProgressBar's moves and delays as one value: read a bar's `Settings`, change what you need and pass it to
 `SetValue(value, settings)` for one move, or assign it back. `default` is all zeros — every move at once and no delay —
 so start from `ProgressBarSettings.Default` or a bar's `Settings`. It is serializable: a field of it in your own
-component keeps a move per kind of hit.
+component keeps a move per kind of hit. Its curves are references — the settings you pass or assign share the curve
+objects, and nothing is copied.
 
 ### EaseType
 
@@ -981,7 +988,7 @@ How a value goes from 0 to 1 — a family's In starts slowly, Out ends slowly an
 | `BounceIn = 28` | Bounces at the start, like a dropped ball backwards. |
 | `BounceOut = 29` | Bounces at the end, like a dropped ball. |
 | `BounceInOut = 30` | Bounces at both ends. |
-| `Custom = 31` | Follows a curve you draw; where no curve is drawn, as in a Progress Bar, Linear. |
+| `Custom = 31` | Follows a curve you draw; where no curve is drawn, Linear. |
 | `Steps = 32` | Jumps in even steps (4 unless set) and holds between them; the last jump lands at the end. |
 <!-- /gen:api:xpTURN.Feedback.EaseType -->
 

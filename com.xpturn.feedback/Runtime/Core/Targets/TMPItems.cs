@@ -196,6 +196,7 @@ namespace xpTURN.Feedback
         TMPStaggerMode StaggerMode { get; }
         float Interval { get; }
         int Characters { get; }
+        bool SkipSpaces { get; }
     }
 
     // the point of a character's quad a Character item scales or turns it about — (0, 0) its bottom left, (1, 1) its top right
@@ -205,7 +206,8 @@ namespace xpTURN.Feedback
     }
 
     // how a Spread moves the characters — saved, add members at the end only. Scatter: each character in a direction and a
-    // turn of the item's Seed. Alternate: the first character from the left down, the next up, by Alternate Ratio
+    // turn of the item's Seed. Alternate: the first character from the left down by Alternate Down Ratio (below 0, Alternate
+    // Ratio), the next up by Alternate Ratio
     public enum TMPSpreadPattern
     {
         Scatter = 0,
@@ -226,6 +228,7 @@ namespace xpTURN.Feedback
         [SerializeField] internal TMPStaggerMode m_StaggerMode;
         [SerializeField, Min(0f)] internal float m_Interval = 0.05f;
         [SerializeField, Min(1)] internal int m_Characters = 5;
+        [SerializeField] internal bool m_SkipSpaces;
 
         internal override TargetTraits Traits => s_Traits;
 
@@ -234,6 +237,7 @@ namespace xpTURN.Feedback
         TMPStaggerMode ITMPCharacterStagger.StaggerMode => m_StaggerMode;
         float ITMPCharacterStagger.Interval => m_Interval;
         int ITMPCharacterStagger.Characters => m_Characters;
+        bool ITMPCharacterStagger.SkipSpaces => m_SkipSpaces;
     }
 
     // each character's scale about its pivot (its centre unless set) — a pop in (Tween From 0) · a pulse (Oscillate)
@@ -249,6 +253,7 @@ namespace xpTURN.Feedback
         [SerializeField] internal TMPStaggerMode m_StaggerMode;
         [SerializeField, Min(0f)] internal float m_Interval = 0.05f;
         [SerializeField, Min(1)] internal int m_Characters = 5;
+        [SerializeField] internal bool m_SkipSpaces;
         [SerializeField] internal Vector2 m_Pivot = new Vector2(0.5f, 0.5f);
 
         internal override TargetTraits Traits => s_Traits;
@@ -258,6 +263,7 @@ namespace xpTURN.Feedback
         TMPStaggerMode ITMPCharacterStagger.StaggerMode => m_StaggerMode;
         float ITMPCharacterStagger.Interval => m_Interval;
         int ITMPCharacterStagger.Characters => m_Characters;
+        bool ITMPCharacterStagger.SkipSpaces => m_SkipSpaces;
         Vector2 ITMPCharacterPivot.Pivot => m_Pivot;
     }
 
@@ -274,6 +280,7 @@ namespace xpTURN.Feedback
         [SerializeField] internal TMPStaggerMode m_StaggerMode;
         [SerializeField, Min(0f)] internal float m_Interval = 0.05f;
         [SerializeField, Min(1)] internal int m_Characters = 5;
+        [SerializeField] internal bool m_SkipSpaces;
 
         internal override TargetTraits Traits => s_Traits;
 
@@ -282,6 +289,7 @@ namespace xpTURN.Feedback
         TMPStaggerMode ITMPCharacterStagger.StaggerMode => m_StaggerMode;
         float ITMPCharacterStagger.Interval => m_Interval;
         int ITMPCharacterStagger.Characters => m_Characters;
+        bool ITMPCharacterStagger.SkipSpaces => m_SkipSpaces;
     }
 
     // each character's scale along X and Y about its pivot — a squash · a stretch (Tween From 0 pops it in)
@@ -297,6 +305,7 @@ namespace xpTURN.Feedback
         [SerializeField] internal TMPStaggerMode m_StaggerMode;
         [SerializeField, Min(0f)] internal float m_Interval = 0.05f;
         [SerializeField, Min(1)] internal int m_Characters = 5;
+        [SerializeField] internal bool m_SkipSpaces;
         [SerializeField] internal Vector2 m_Pivot = new Vector2(0.5f, 0.5f);
 
         internal override TargetTraits Traits => s_Traits;
@@ -306,6 +315,7 @@ namespace xpTURN.Feedback
         TMPStaggerMode ITMPCharacterStagger.StaggerMode => m_StaggerMode;
         float ITMPCharacterStagger.Interval => m_Interval;
         int ITMPCharacterStagger.Characters => m_Characters;
+        bool ITMPCharacterStagger.SkipSpaces => m_SkipSpaces;
         Vector2 ITMPCharacterPivot.Pivot => m_Pivot;
     }
 
@@ -322,6 +332,7 @@ namespace xpTURN.Feedback
         [SerializeField] internal TMPStaggerMode m_StaggerMode;
         [SerializeField, Min(0f)] internal float m_Interval = 0.05f;
         [SerializeField, Min(1)] internal int m_Characters = 5;
+        [SerializeField] internal bool m_SkipSpaces;
         [SerializeField] internal Vector2 m_Pivot = new Vector2(0.5f, 0.5f);
 
         internal override TargetTraits Traits => s_Traits;
@@ -331,6 +342,7 @@ namespace xpTURN.Feedback
         TMPStaggerMode ITMPCharacterStagger.StaggerMode => m_StaggerMode;
         float ITMPCharacterStagger.Interval => m_Interval;
         int ITMPCharacterStagger.Characters => m_Characters;
+        bool ITMPCharacterStagger.SkipSpaces => m_SkipSpaces;
         Vector2 ITMPCharacterPivot.Pivot => m_Pivot;
     }
 
@@ -348,6 +360,7 @@ namespace xpTURN.Feedback
         [SerializeField] internal TMPStaggerMode m_StaggerMode;
         [SerializeField, Min(0f)] internal float m_Interval = 0.05f;
         [SerializeField, Min(1)] internal int m_Characters = 5;
+        [SerializeField] internal bool m_SkipSpaces;
 
         internal override TargetTraits Traits => s_Traits;
 
@@ -356,6 +369,7 @@ namespace xpTURN.Feedback
         TMPStaggerMode ITMPCharacterStagger.StaggerMode => m_StaggerMode;
         float ITMPCharacterStagger.Interval => m_Interval;
         int ITMPCharacterStagger.Characters => m_Characters;
+        bool ITMPCharacterStagger.SkipSpaces => m_SkipSpaces;
     }
 
     // each character moved X character sizes away and turned Y degrees about its centre, by Pattern — a burst (Tween To) ·
@@ -372,9 +386,11 @@ namespace xpTURN.Feedback
         [SerializeField] internal TMPStaggerMode m_StaggerMode;
         [SerializeField, Min(0f)] internal float m_Interval = 0.05f;
         [SerializeField, Min(1)] internal int m_Characters = 5;
+        [SerializeField] internal bool m_SkipSpaces;
         [SerializeField] internal TMPSpreadPattern m_Pattern;
         [SerializeField] internal int m_Seed;
         [SerializeField] internal float m_AlternateRatio = 0.4f;
+        [SerializeField] internal float m_AlternateDownRatio = -1f;
 
         internal override TargetTraits Traits => s_Traits;
 
@@ -383,5 +399,6 @@ namespace xpTURN.Feedback
         TMPStaggerMode ITMPCharacterStagger.StaggerMode => m_StaggerMode;
         float ITMPCharacterStagger.Interval => m_Interval;
         int ITMPCharacterStagger.Characters => m_Characters;
+        bool ITMPCharacterStagger.SkipSpaces => m_SkipSpaces;
     }
 }

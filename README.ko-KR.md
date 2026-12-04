@@ -4,7 +4,7 @@
 
 > 이 문서는 영어 [README](README.md) 의 번역입니다. 내용이 다르면 영어판을 기준으로 합니다.
 
-<!-- english: b181bbd3c906 -->
+<!-- english: 3b53163b32de -->
 
 ![Damage Floaters 샘플의 더미에 띄운 데미지 숫자 — 이미지 폰트로 쌓인 다섯 타 · 판정 글 · 흩어지는 원소 색 · 카운트업하는 큰 타격 — 를 Game 뷰에서 재생한 모습](com.xpturn.feedback/Documentation~/images/hero.gif)
 
@@ -74,7 +74,7 @@ Input System 1.20.1 · UniTask 2.5.11 · Timeline 1.8.13(Unity 6000.6 은 내장
 ## 설치
 
 - Package Manager 에서 **+ > Add package from git URL…** 을 고르고
-  `https://github.com/xpTURN/Feedback.git?path=/com.xpturn.feedback#v0.5.2` 을 넣습니다.
+  `https://github.com/xpTURN/Feedback.git?path=/com.xpturn.feedback#v0.6.0` 을 넣습니다.
 - 또는 **+ > Add package from disk…** 를 고르고 `com.xpturn.feedback` 폴더의 `package.json` 을 고릅니다.
 - 또는 **+ > Add package from tarball…** 을 고르고 패키지의 `.tgz` 를 고릅니다.
 - 또는 `Packages/manifest.json` 에 더합니다(상대 경로는 `Packages` 폴더에서 시작합니다):
@@ -148,4 +148,5 @@ git 이나 레지스트리로 설치하면 패키지 폴더는 `Library/PackageC
   `Packages` 폴더 안에 있지 않으면 `Packages/manifest.json` 의 `testables` 에도 패키지가 있어야 합니다. PlayMode 실행 전에,
   에디터에서든 플레이어에서든, 시험이 `Assets/` 아래 폴더 셋(`FeedbackTestMaterial` · `FeedbackLinkerAssets` ·
   `FeedbackTestAnimator`)을 만들고 패키지의 시험 장면 하나를 빌드 목록에 더합니다. 둘 다 실행이 끝나면 지워집니다. 강제로 끝난
-  실행은 그것들을 남기고, 같은 시험의 다음 실행이 지웁니다.
+  실행은 그것들을 남기고, 같은 시험의 다음 실행이 지웁니다. `DevProject` 범주의 시험은 선택 패키지를 모두 설치한 패키지의
+  개발 프로젝트를 확인합니다 — 여러분의 프로젝트에서는 그 범주를 빼고 돌리세요.

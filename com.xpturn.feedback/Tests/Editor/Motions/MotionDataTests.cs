@@ -272,7 +272,7 @@ namespace xpTURN.Feedback.Tests.Editor
         [Test]
         public void MT09_PublicSurface()
         {
-            var names = Core.GetExportedTypes().Select(t => t.Name).OrderBy(n => n, StringComparer.Ordinal).ToArray();
+            var names = Core.GetExportedTypes().Where(t => Docs.DocSources.OwnNamespace(t.Namespace)).Select(t => t.Name).OrderBy(n => n, StringComparer.Ordinal).ToArray();
             Assert.That(names, Is.EqualTo(PublicTypes.OrderBy(n => n, StringComparer.Ordinal).ToArray()));
         }
     }

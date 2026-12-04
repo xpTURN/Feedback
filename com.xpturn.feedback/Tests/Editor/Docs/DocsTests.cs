@@ -26,6 +26,7 @@ namespace xpTURN.Feedback.Tests.Editor.Docs
             public const int Groups = 20;
             public const int KeptRows = 190;
             public const int Comments = 180;
+            public const int TypeFiles = 300;
         }
 
         static string Read(string file) => File.ReadAllText(file).Replace("\r\n", "\n");
@@ -164,7 +165,7 @@ namespace xpTURN.Feedback.Tests.Editor.Docs
         [Test]
         public void DX03_NamesExist()
         {
-            Dictionary<string, Type> types = DocSources.ApiAssemblies().SelectMany(a => a.GetExportedTypes()).GroupBy(t => t.Name.Split('`')[0]).ToDictionary(g => g.Key, g => g.First());
+            Dictionary<string, Type> types = DocSources.Exported().GroupBy(t => t.Name.Split('`')[0]).ToDictionary(g => g.Key, g => g.First());
             HashSet<string> menus = Menus();
             var paths = new HashSet<string>(FeedbackCatalog.All.Select(l => l.Path).Concat(DocSources.FeedbackTypes().Select(t => ((FeedbackTargetAttribute)Attribute.GetCustomAttribute(t, typeof(FeedbackTargetAttribute))).Path)));
             var groups = new HashSet<string>(paths.Select(p => p.Split('/')[0]));
@@ -321,6 +322,34 @@ namespace xpTURN.Feedback.Tests.Editor.Docs
             Assert.That(groupKeys.GroupBy(g => g).Where(g => g.Count() > 1).Select(g => g.Key), Is.Empty, "a group twice");
             Assert.That(userWithout, Is.Empty, "user types without a section");
             Assert.That(notTypes, Is.Empty, "### headings that are not public types");
+        }
+
+        // the filter of the API checks: the package's namespaces, not a generator's nor a namespace that only starts the same
+        [Test]
+        public void DX04n_OwnNamespaces()
+        {
+            foreach (string ns in new[] { "xpTURN.Feedback", "xpTURN.Feedback.Editor", "xpTURN.Feedback.Samples" })
+                Assert.That(DocSources.OwnNamespace(ns), Is.True, ns);
+            foreach (string ns in new[] { "xpTURN.FeedbackLabs", "SaintsFieldSourceParser.Generated", null, "", "XPTURN.Feedback" })
+                Assert.That(DocSources.OwnNamespace(ns), Is.False, ns ?? "null");
+        }
+
+        // the package's own types are in its namespaces — what the filter of the API checks would hide is kept out at the
+        // source
+        [Test]
+        public void DX04s_SourceTypesInOwnNamespaces()
+        {
+            List<string> files = DocComments.All.Where(e => e.Kind == "type").Select(e => e.File).Distinct().ToList();
+            var bad = new List<string>();
+            foreach (string file in files)
+            {
+                List<string> names = Regex.Matches(Read(file), @"^\s*namespace\s+([\w.]+)", RegexOptions.Multiline).Cast<Match>().Select(m => m.Groups[1].Value).ToList();
+                if (names.Count == 0 || names.Any(n => !DocSources.OwnNamespace(n)))
+                    bad.Add(Short(file) + ": " + (names.Count == 0 ? "no namespace" : string.Join(", ", names)));
+            }
+            TestContext.WriteLine("files with types " + files.Count);
+            Assert.That(files.Count, Is.GreaterThanOrEqualTo(Floor.TypeFiles), "the files with types read");
+            Assert.That(bad, Is.Empty);
         }
 
         [Test]

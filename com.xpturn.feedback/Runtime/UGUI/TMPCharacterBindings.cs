@@ -85,6 +85,7 @@ namespace xpTURN.Feedback
             m_Frequency = motion is OscillateMotion oscillate ? oscillate.m_Params.m_Frequency : 0f;
             m_OwnSeeds = motion is WiggleMotion;
             m_Shape = TMPCharacterShape.Centre;
+            m_Shape.SkipSpaces = m_Item is ITMPCharacterStagger skip && skip.SkipSpaces;
             if (m_Item is ITMPCharacterPivot pivot)
                 m_Shape.Pivot = pivot.Pivot;
             if (m_Item is TMPCharacterSpreadItem spread)
@@ -92,6 +93,7 @@ namespace xpTURN.Feedback
                 m_Shape.Pattern = spread.m_Pattern;
                 m_Shape.Seed = unchecked((uint)spread.m_Seed);
                 m_Shape.Ratio = spread.m_AlternateRatio;
+                m_Shape.DownRatio = spread.m_AlternateDownRatio >= 0f ? spread.m_AlternateDownRatio : spread.m_AlternateRatio;
             }
             // a text never drawn has no mesh yet — a UGUI text under no canvas gets none at all
             if (text.textInfo == null || text.textInfo.characterCount == 0)
@@ -133,9 +135,10 @@ namespace xpTURN.Feedback
             }
         }
 
-        // an Interval stagger's play runs Duration + (n − 1) × Interval for the n characters the text shows now: a SetText of
-        // this frame is rebuilt here instead of at the canvas update. A text still dirty after it (inactive · outside a canvas)
-        // keeps its last text's count — the nominal length then
+        // an Interval stagger's play runs Duration + (n − 1) × Interval for the n characters the text shows now — with Skip
+        // Spaces the counted ones, none of them the nominal length: a SetText of this frame is rebuilt here instead of at the
+        // canvas update. A text still dirty after it (inactive · outside a canvas) keeps its last text's count — the nominal
+        // length then
         internal override float PlayLength(out int count)
         {
             count = 0;
@@ -146,7 +149,18 @@ namespace xpTURN.Feedback
             TMP_TextInfo info = m_Text.textInfo;
             if (m_Text.havePropertiesChanged || info == null || info.characterCount <= 0)
                 return -1f;
-            count = info.characterCount;
+            int n = info.characterCount;
+            if (m_Shape.SkipSpaces)
+            {
+                int counted = 0;
+                for (int i = 0; i < n; i++)
+                    if (CharacterStagger.Counts(info.characterInfo[i].character))
+                        counted++;
+                if (counted == 0)
+                    return -1f;
+                n = counted;
+            }
+            count = n;
             return m_Infinite ? -1f : CharacterStagger.IntervalLength(m_Duration, m_IntervalSeconds, count);
         }
 

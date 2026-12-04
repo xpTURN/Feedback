@@ -38,6 +38,12 @@ namespace xpTURN.Feedback
         public float DecreaseDelay;
         /// <summary>Seconds the foreground waits on a gain before it follows.</summary>
         public float IncreaseDelay;
+        /// <summary>The curve MoveEase follows when it is Custom — time 0 to 1 over the move, value 0 to 1 from the start to the value; null or no keys moves linearly. Held by reference.</summary>
+        public AnimationCurve MoveCurve;
+        /// <summary>The curve DecreaseMoveEase follows when it is Custom; null or no keys moves linearly.</summary>
+        public AnimationCurve DecreaseMoveCurve;
+        /// <summary>The curve IncreaseMoveEase follows when it is Custom; null or no keys moves linearly.</summary>
+        public AnimationCurve IncreaseMoveCurve;
 
         /// <summary>A new bar's settings: 0.25 s Linear moves, at once and after each delay, and 0.5 s delays.</summary>
         public static ProgressBarSettings Default => new ProgressBarSettings
@@ -71,12 +77,18 @@ namespace xpTURN.Feedback
         [Tooltip("Seconds of the moves made at once — the foreground on a loss; the delayed moves below 0 take it.")]
         [SerializeField] internal float m_MoveDuration = 0.25f;
         [SerializeField] internal EaseType m_MoveEase;
+        [Tooltip("The curve Move Ease follows when it is Custom — time 0 to 1 over the move, value 0 to 1 from the start to the value; no curve or no keys moves linearly.")]
+        [SerializeField] internal AnimationCurve m_MoveCurve;
         [Tooltip("Seconds of the decrease bar's move after Decrease Delay; below 0 it takes Move Duration.")]
         [SerializeField] internal float m_DecreaseMoveDuration = -1f;
         [SerializeField] internal EaseType m_DecreaseMoveEase;
+        [Tooltip("The curve Decrease Move Ease follows when it is Custom — as Move Curve.")]
+        [SerializeField] internal AnimationCurve m_DecreaseMoveCurve;
         [Tooltip("Seconds of the foreground's move after Increase Delay, on a gain; below 0 it takes Move Duration.")]
         [SerializeField] internal float m_IncreaseMoveDuration = -1f;
         [SerializeField] internal EaseType m_IncreaseMoveEase;
+        [Tooltip("The curve Increase Move Ease follows when it is Custom — as Move Curve.")]
+        [SerializeField] internal AnimationCurve m_IncreaseMoveCurve;
         [SerializeField] internal float m_DecreaseDelay = 0.5f;
         [SerializeField] internal float m_IncreaseDelay = 0.5f;
         [SerializeField] internal bool m_BumpOnIncrease = true;
@@ -139,6 +151,9 @@ namespace xpTURN.Feedback
                 IncreaseMoveEase = m_IncreaseMoveEase,
                 DecreaseDelay = m_DecreaseDelay,
                 IncreaseDelay = m_IncreaseDelay,
+                MoveCurve = m_MoveCurve,
+                DecreaseMoveCurve = m_DecreaseMoveCurve,
+                IncreaseMoveCurve = m_IncreaseMoveCurve,
             };
             set
             {
@@ -150,6 +165,9 @@ namespace xpTURN.Feedback
                 m_IncreaseMoveEase = value.IncreaseMoveEase;
                 m_DecreaseDelay = value.DecreaseDelay;
                 m_IncreaseDelay = value.IncreaseDelay;
+                m_MoveCurve = value.MoveCurve;
+                m_DecreaseMoveCurve = value.DecreaseMoveCurve;
+                m_IncreaseMoveCurve = value.IncreaseMoveCurve;
             }
         }
 
@@ -277,17 +295,17 @@ namespace xpTURN.Feedback
             // the foreground follows a gain after the delay (the increase bar shows the gain at once) and a loss at once (the
             // decrease bar keeps the loss for the delay); a bar moving at once under another takes the move made at once
             if (increase)
-                Move(0, s.IncreaseDelay, gain, s.IncreaseMoveEase);
+                Move(0, s.IncreaseDelay, gain, s.IncreaseMoveEase, s.IncreaseMoveCurve);
             else
-                Move(0, 0f, s.MoveDuration, s.MoveEase);
+                Move(0, 0f, s.MoveDuration, s.MoveEase, s.MoveCurve);
             if (increase)
-                Move(1, 0f, s.MoveDuration, s.MoveEase);
+                Move(1, 0f, s.MoveDuration, s.MoveEase, s.MoveCurve);
             else
-                Move(1, s.DecreaseDelay, decrease, s.DecreaseMoveEase);
+                Move(1, s.DecreaseDelay, decrease, s.DecreaseMoveEase, s.DecreaseMoveCurve);
             if (increase)
                 Snap(2);
             else
-                Move(2, 0f, s.MoveDuration, s.MoveEase);
+                Move(2, 0f, s.MoveDuration, s.MoveEase, s.MoveCurve);
             if (increase ? m_BumpOnIncrease : m_BumpOnDecrease)
             {
                 m_BumpTime = 0f;
@@ -302,7 +320,8 @@ namespace xpTURN.Feedback
             WriteText();
         }
 
-        void Move(int i, float wait, float duration, EaseType ease)
+        // a Custom ease takes the move's curve — another ease reads none
+        void Move(int i, float wait, float duration, EaseType ease, AnimationCurve curve)
         {
             ref Bar b = ref m_Bars[i];
             if (b.Rect == null)
@@ -313,6 +332,8 @@ namespace xpTURN.Feedback
             b.Time = 0f;
             b.Duration = duration;
             b.Ease = Ease.Of(ease);
+            if (ease == EaseType.Custom)
+                b.Ease.m_Curve = curve;
             b.Moving = true;
         }
 
@@ -345,8 +366,9 @@ namespace xpTURN.Feedback
                 }
                 b.Time += dt;
                 float t = b.Duration > 0f ? Mathf.Clamp01(b.Time / b.Duration) : 1f;
-                // an ease past its end (Back · Elastic) passes the value — the fill's range stops it at the bar's ends
-                b.Shown = Mathf.LerpUnclamped(b.From, b.To, b.Ease.Evaluate(t));
+                // an ease past its end (Back · Elastic · a curve) passes the value — the fill's range stops it at the bar's ends;
+                // the move ends on the value whatever a curve's last key
+                b.Shown = Mathf.LerpUnclamped(b.From, b.To, t >= 1f ? 1f : b.Ease.Evaluate(t));
                 if (t >= 1f)
                     b.Moving = false;
                 else

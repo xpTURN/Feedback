@@ -780,7 +780,7 @@ namespace xpTURN.Feedback.Tests.Editor
             Assert.That(FeedbackPresetJson.Import(json, Dir + "/X.prefab").Errors.Single(), Does.Contain("must end in .asset"));
             Assert.That(FeedbackPresetJson.Import(json, "Somewhere/X.asset").Errors.Single(), Does.Contain("under Assets/ or Packages/"));
             Assert.That(FeedbackPresetJson.Import(json, "Packages/com.unity.timeline/X.asset").Errors.Single(), Does.Contain("read-only"), "a registry package");
-            Assert.That(FeedbackPresetJson.Import(json, Dir + "/No Folder/X.asset").Errors.Single(), Does.Contain("no folder"));
+            Assert.That(FeedbackPresetJson.Import(json, Dir + "/No Folder/X.asset").Errors.Single(), Does.Contain("no folder").And.Contain(Dir + "/No Folder/X.asset"));
             Assert.That(FeedbackPresetJson.Import(json, Dir + "/Channel.asset").Errors.Single(), Does.Contain("not a Feedback Preset"));
             Assert.That(FeedbackPresetJson.Import(json, "").Errors.Single(), Does.Contain("no asset path"));
             Assert.That(FeedbackPresetJson.Import(json, null).Errors.Single(), Does.Contain("no asset path"));
@@ -1151,13 +1151,13 @@ namespace xpTURN.Feedback.Tests.Editor
                 AssetDatabase.CreateFolder("Assets", "StreamingAssets");
             try
             {
-                // a name that starts with a dot is refused before Unity is asked; Unity refuses the others with an
-                // error
+                // a name that starts with a dot and one past 250 bytes are refused before Unity is asked; Unity refuses
+                // the others with an error
                 (string path, string log)[] cases =
                 {
                     (Dir + "/.Hidden.asset", null),
                     (Dir + "/Bad:Name.asset", "not a valid asset file name"),
-                    (Dir + "/" + new string('L', 300) + ".asset", "Failed to move file|too long"),
+                    (Dir + "/" + new string('L', 300) + ".asset", null),
                     ("Assets/StreamingAssets/PJ22.asset", "within StreamingAssets folder"),
                 };
                 for (int i = 0; i < cases.Length; i++)
@@ -1274,6 +1274,62 @@ namespace xpTURN.Feedback.Tests.Editor
             Assert.That(f.Item, Is.EqualTo(0));
             Assert.That(f.Feedback, Is.EqualTo("Transform/Position/Spring"));
             StringAssert.StartsWith("warning [FB-E06] Items[0] (Transform/Position/Spring): ", f.ToString());
+        }
+
+        // the path with its control characters as \uXXXX
+        static string Shown(string path) => string.Concat(path.Select(c => c < ' ' ? "\\u" + ((int)c).ToString("X4") : c.ToString()));
+
+        // refused without a throw, the error naming the path (and the reason), Unity's error only when given, and nothing
+        // left on disk or in memory
+        static void Unmade(string path, string alias, string log, string reason)
+        {
+            if (log != null)
+                LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex(log));
+            string[] before = Directory.GetFiles(Dir, "*", SearchOption.AllDirectories).OrderBy(f => f, StringComparer.Ordinal).ToArray();
+            FeedbackPresetJsonResult r = null;
+            Assert.DoesNotThrow(() => r = FeedbackPresetJson.Import(J("{'Format': 1, 'Alias': '" + alias + "', 'Items': [{'Feedback': 'Transform/Scale/Punch'}]}"), path), Shown(path));
+            Assert.That(r.Succeeded, Is.False, r.ToString());
+            Assert.That(r.Errors.Single(), Does.Contain(path));
+            Assert.That(r.Errors.Single(), Does.Contain(reason));
+            Assert.That(File.Exists(path) || File.Exists(path + ".meta"), Is.False, "nothing left on disk at " + Shown(path));
+            Assert.That(Directory.GetFiles(Dir, "*", SearchOption.AllDirectories).OrderBy(f => f, StringComparer.Ordinal), Is.EqualTo(before), "no other file");
+            Assert.That(Resources.FindObjectsOfTypeAll<FeedbackPreset>().Any(p => p.m_Alias == alias), Is.False, "nothing left in memory for " + Shown(path));
+        }
+
+        // a control character is refused before Unity is asked — Unity makes a name that holds one, which Windows does not
+        // take, and cuts the path at a NUL
+        [TestCase(0x09)]
+        [TestCase(0x0A)]
+        [TestCase(0x00)]
+        [TestCase(0x1F)]
+        public void PJ27_AControlCharacterIsRefused(int c) => Unmade(Dir + "/a" + (char)c + "b.asset", "PJ27-" + c, null, "control character");
+
+        [Test]
+        public void PJ27a_AControlCharacterInAFolderIsRefused() => Unmade(Dir + "/A\tB/X.asset", "PJ27a", null, "control character");
+
+        // the other characters Windows does not take in a name: Unity refuses them with an error
+        [TestCase('<')]
+        [TestCase('>')]
+        [TestCase('"')]
+        [TestCase('|')]
+        [TestCase('?')]
+        [TestCase('*')]
+        public void PJ27b_UnityRefusesWhatWindowsDoesNotTake(char c) => Unmade(Dir + "/a" + c + "b.asset", "PJ27b-" + (int)c, "is not a valid asset file name", "could not be made");
+
+        // a name past 250 bytes in UTF-8 is refused before Unity is asked — its .meta would pass the file system's 255
+        [TestCase('L', 245)]
+        [TestCase('가', 83)]
+        public void PJ28_ANamePast250BytesIsRefused(char c, int count) => Unmade(Dir + "/" + new string(c, count) + ".asset", "PJ28-" + (int)c, null, "250 bytes");
+
+        [Test]
+        public void PJ28a_AName250BytesLongIsMade()
+        {
+            if (Application.platform == RuntimePlatform.WindowsEditor)
+                Assert.Ignore("the full path would pass Windows' 260 characters");
+            string path = Dir + "/" + new string('L', 244) + ".asset";
+            FeedbackPresetJsonResult r = FeedbackPresetJson.Import(Items("{'Feedback': 'Transform/Scale/Punch'}"), path);
+            Assert.That(r.Succeeded, Is.True, r.ToString());
+            Assert.That(File.Exists(path) && File.Exists(path + ".meta"), Is.True);
         }
 
         // ---- T12: an import in play waits for the linked players' Rebuild, as an edit of the preset does

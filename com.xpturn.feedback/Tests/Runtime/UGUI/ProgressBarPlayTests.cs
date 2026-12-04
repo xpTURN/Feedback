@@ -11,8 +11,8 @@ using Object = UnityEngine.Object;
 namespace xpTURN.Feedback.Tests
 {
     // a Progress Bar in real frames: with Follow Base Scale it runs through a hit stop at the game's base scale (the same bits as
-    // an Unscaled bar of twice its time — real time is the wall clock here) while a Scaled bar stands · moves with settings
-    // allocate nothing once warm in a player
+    // an Unscaled bar of twice its time — real time is the wall clock here) while a Scaled bar stands · moves with settings,
+    // curves too, allocate nothing once warm in a player
     public sealed class ProgressBarPlayTests
     {
         const float Dt = 1f / 60f;
@@ -212,6 +212,96 @@ namespace xpTURN.Feedback.Tests
 #if UNITY_6000_3_OR_NEWER || !UNITY_EDITOR
             Assert.That(positive, Is.GreaterThanOrEqualTo(4), "the positive control");
             Assert.That(allocating, Is.LessThanOrEqualTo(idleAllocating + 3), "moves with settings allocate nothing once warm");
+#else
+            Assert.Ignore("6000.0's editor loop allocates in FlushDirty in each frame the scene changed — the IL2CPP player judges the allocation");
+#endif
+        }
+
+        // ---- moves with curves — each hit's settings carry a Custom ease's curve for the three moves, the bar's own fields
+        // another — and the settings written between them: the frames allocate nothing once warm (judged in a player and in
+        // the 6000.3+ batch editor)
+
+        [UnityTest]
+        public IEnumerator TF79_CurvesAllocateNothing()
+        {
+            LogAssert.ignoreFailingMessages = true;
+            Time.captureDeltaTime = Dt;
+            GameObject canvas = Canvas();
+            ProgressBar bar = Bar(canvas, true);
+            bar.m_Unscaled = false;
+            var drop = new AnimationCurve(new Keyframe(0f, 0f), new Keyframe(0.2f, 0.85f), new Keyframe(1f, 1f));
+            var lag = new AnimationCurve(new Keyframe(0f, 0f), new Keyframe(0.6f, 0.1f), new Keyframe(1f, 1f));
+            var swell = new AnimationCurve(new Keyframe(0f, 0f), new Keyframe(0.5f, 1.1f), new Keyframe(1f, 1f));
+            bar.m_MoveEase = EaseType.Custom;
+            bar.m_MoveCurve = swell;
+            ProgressBarSettings hit = ProgressBarSettings.Default;
+            hit.MoveEase = hit.DecreaseMoveEase = hit.IncreaseMoveEase = EaseType.Custom;
+            hit.MoveCurve = drop;
+            hit.DecreaseMoveCurve = lag;
+            hit.IncreaseMoveCurve = swell;
+            hit.DecreaseDelay = hit.IncreaseDelay = 0.05f;
+            using ProfilerRecorder rec = ProfilerRecorder.StartNew(ProfilerCategory.Memory, "GC Allocated In Frame");
+            yield return null;
+            for (int f = 0; f < 30; f++)
+            {
+                bar.SetValue(f % 2 == 0 ? 0.2f : 0.9f, hit);
+                ProgressBarSettings own = bar.Settings;
+                bar.Settings = own;
+                yield return null;
+            }
+            var idle = new List<long>();
+            for (int f = 0; f < 31; f++)
+            {
+                yield return null;
+                idle.Add(rec.LastValue);
+            }
+            idle.Sort();
+            long baseline = idle[15];
+            int idleAllocating = 0;
+            foreach (long v in idle)
+                if (v - baseline >= 64)
+                    idleAllocating++;
+            int allocating = 0, moved = 0;
+            long over = 0;
+            float last = bar.ShownOf(0) + bar.ShownOf(1) * 3f + bar.ShownOf(2) * 7f;
+            for (int f = 0; f < 120; f++)
+            {
+                if (f % 10 == 0)
+                    bar.SetValue((f / 10) % 2 == 0 ? 0.15f : 0.85f, hit);
+                if (f % 10 == 5)
+                {
+                    ProgressBarSettings own = bar.Settings;
+                    bar.Settings = own;
+                    bar.SetValue((f / 10) % 2 == 0 ? 0.6f : 0.4f);
+                }
+                yield return null;
+                long d = rec.LastValue - baseline;
+                if (f > 2 && d >= 64)
+                {
+                    allocating++;
+                    over += d;
+                }
+                float now = bar.ShownOf(0) + bar.ShownOf(1) * 3f + bar.ShownOf(2) * 7f;
+                if (now != last)
+                    moved++;
+                last = now;
+            }
+            int positive = 0;
+            for (int f = 0; f < 5; f++)
+            {
+                _ = new byte[8192];
+                yield return null;
+                if (rec.LastValue - baseline >= 4000)
+                    positive++;
+            }
+            Debug.Log($"PROBE TF79 · baseline {baseline} · idle allocating frames {idleAllocating}/31 · allocating frames {allocating}/117 ({over} B) · positive {positive}/5 · moved {moved}/120");
+            Assert.That(moved, Is.GreaterThan(90), "the bars moved in the window — the positive");
+            Assert.That(bar.Settings.MoveCurve, Is.SameAs(swell), "the bar's own curve stays");
+            if (Application.isEditor && !Application.isBatchMode)
+                Assert.Ignore("a non-batch editor's windows allocate in the frames the scene changes — judged in batch and in a player");
+#if UNITY_6000_3_OR_NEWER || !UNITY_EDITOR
+            Assert.That(positive, Is.GreaterThanOrEqualTo(4), "the positive control");
+            Assert.That(allocating, Is.LessThanOrEqualTo(idleAllocating + 3), "moves with curves allocate nothing once warm");
 #else
             Assert.Ignore("6000.0's editor loop allocates in FlushDirty in each frame the scene changed — the IL2CPP player judges the allocation");
 #endif

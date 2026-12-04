@@ -554,12 +554,17 @@ under it say what to know before you use the group.
   instead; Wiggle ignores it.
 - **Stagger Mode** Interval gives each character the item's Duration, one **Interval** after the one before — the same
   spacing for two characters or seven. The item runs Duration + (characters − 1) × Interval: a play counts the text's
-  characters when it starts (spaces included, a text set in the same frame as it is, not one a `TMP/Set Text` of the
-  same play sets), and the inspector's preview with **Unconditional** on, a Timeline clip and a text that is inactive
-  or outside a canvas when it plays use **Characters** instead. Characters added during a play move with the last one,
-  and its repeats keep the count it started with. Every motion runs on the
+  characters when it starts (spaces included unless **Skip Spaces** is on, a text set in the same frame as it is, not
+  one a `TMP/Set Text` of the same play sets), and the inspector's preview with **Unconditional** on, a Timeline clip and
+  a text that is inactive or outside a canvas when it plays use **Characters** instead. Characters added during a play
+  move with the last one, and its repeats keep the count it started with. Every motion runs on the
   character's own time, Wiggle too: a character waits at the motion's start before its turn and holds its end after — give
   an Oscillate or a Wiggle a Fade Out to end at rest.
+- **Skip Spaces** numbers and counts only the characters a text draws — not spaces, tabs, line breaks, zero-width spaces
+  or soft hyphens — so `1 234` moves its digits as `1234` does and the first letter of a second line follows the last of
+  the first by one **Interval**. Everything that numbers the characters follows it: the shares, an Interval's places and
+  count, **Order**, a Wiggle's own seeds and a Spread's pattern. A character a `TMP/Reveal` still hides counts, so a
+  reveal moves no number; a text of spaces only plays as if it were off.
 - **Pivot** is the point of each character's quad that `TMP/Character Scale`, `TMP/Character Scale XY` and
   `TMP/Character Rotation` scale or turn it about: (0, 0) its bottom left, (1, 1) its top right, the centre by default,
   and a point outside the quad works too. The quad is TMP's own, so an italic or `<rotate>` character's pivot leans with
@@ -575,7 +580,8 @@ under it say what to know before you use the group.
   `TMP/Character Alpha`'s. It rebuilds no mesh.
 - `TMP/Character Spread` moves each character X character sizes and turns it Y degrees about its centre. Scatter takes
   each character's direction and the side it turns to from **Seed**, the same shape every play; Alternate moves the
-  first character from the left down and the next up by X × **Alternate Ratio**, without turning. Its Tween gathers the
+  first character from the left down by X × **Alternate Down Ratio** (below 0, Alternate Ratio) and the next up by
+  X × **Alternate Ratio**, without turning. Its Tween gathers the
   characters in by default; for a burst, a Tween To with a Fade.
 - A Character Tween's end stays through the text's rebuilds. Character offsets of several items and players on one text
   add up; of two Tweens on one channel, the latest wins. A change in the character count moves the shares, and the cost

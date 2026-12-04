@@ -425,7 +425,7 @@ namespace xpTURN.Feedback.Tests.Editor.Docs
             foreach (string catalog in Directory.GetFiles(samples, "*Catalog.asset", SearchOption.AllDirectories).OrderBy(c => int.Parse(Regex.Match(File.ReadAllText(c), @"\n  Order: (?<o>-?\d+)").Groups["o"].Value)))
             {
                 string text = File.ReadAllText(catalog);
-                string bundle = Regex.Match(text, @"\n  Bundle: (?<b>[^\n]+)").Groups["b"].Value;
+                string bundle = Regex.Match(text, @"\n  Bundle: (?<b>[^\r\n]+)").Groups["b"].Value;
                 foreach (Match card in Regex.Matches(text.Substring(text.IndexOf("\n  Cards:", StringComparison.Ordinal)), @"guid: (?<g>[0-9a-f]{32}), type: 2"))
                 {
                     string asset = assetOf.TryGetValue(card.Groups["g"].Value, out string f) ? f : throw new InvalidOperationException("a card the catalog " + bundle + " names is not in Samples~");
@@ -678,7 +678,10 @@ namespace xpTURN.Feedback.Tests.Editor.Docs
         // a generic method's <T, …>
         static string TypeParameters(MethodInfo m) => m.IsGenericMethodDefinition ? "<" + string.Join(", ", m.GetGenericArguments().Select(a => a.Name)) + ">" : "";
 
-        internal static List<Type> Exported() => ApiAssemblies().SelectMany(a => a.GetExportedTypes()).ToList();
+        // xpTURN.Feedback and the namespaces below it — not a type another package's source generator adds to every assembly
+        internal static bool OwnNamespace(string ns) => ns == "xpTURN.Feedback" || (ns != null && ns.StartsWith("xpTURN.Feedback.", StringComparison.Ordinal));
+
+        internal static List<Type> Exported() => ApiAssemblies().SelectMany(a => a.GetExportedTypes()).Where(t => OwnNamespace(t.Namespace)).ToList();
 
         // a public member other than a parameterless constructor, in table order: kind, then name, then parameters
         internal static List<(MemberInfo member, string signature)> Members(Type t)

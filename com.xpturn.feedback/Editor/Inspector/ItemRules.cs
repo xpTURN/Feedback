@@ -126,6 +126,7 @@ namespace xpTURN.Feedback.Editor
                 case "m_Seed":
                     return !(item is TMPCharacterSpreadItem scatter) || scatter.m_Pattern == TMPSpreadPattern.Scatter;
                 case "m_AlternateRatio":
+                case "m_AlternateDownRatio":
                     return !(item is TMPCharacterSpreadItem alternate) || alternate.m_Pattern == TMPSpreadPattern.Alternate;
             }
             return true;
@@ -214,6 +215,8 @@ namespace xpTURN.Feedback.Editor
                     return item is ITMPCharacterStagger ? "Interval (s)" : null;
                 case "m_Characters":
                     return item is ITMPCharacterStagger ? "Characters (sets the length)" : null;
+                case "m_AlternateDownRatio":
+                    return item is TMPCharacterSpreadItem ? "Alternate Down Ratio (below 0 = Alternate Ratio)" : null;
                 case "m_Offset":
                     return item is AnimatorStateItem ? "Start (s)" : item is RigidbodyExplosionItem ? "Offset (target's local)" : null;
                 case "m_Layer":

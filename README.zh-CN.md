@@ -4,7 +4,7 @@
 
 > 本文档是英文 [README](README.md) 的翻译。如有出入，以英文版为准。
 
-<!-- english: b181bbd3c906 -->
+<!-- english: 3b53163b32de -->
 
 ![在 Damage Floaters 示例的假人上显示的伤害数字 — 以图像字体叠起的五次命中、判定文字、四散的元素颜色和递增计数的重击 — 在 Game 视图中播放](com.xpturn.feedback/Documentation~/images/hero.gif)
 
@@ -70,7 +70,7 @@ UniTask 2.5.11 和 Timeline 1.8.13（Unity 6000.6：其内置 Timeline 6.6.0）�
 ## 安装
 
 - 在 Package Manager 中选择 **+ > Add package from git URL…**，然后输入
-  `https://github.com/xpTURN/Feedback.git?path=/com.xpturn.feedback#v0.5.2`。
+  `https://github.com/xpTURN/Feedback.git?path=/com.xpturn.feedback#v0.6.0`。
 - 或选择 **+ > Add package from disk…**，然后选择 `com.xpturn.feedback` 文件夹中的 `package.json`。
 - 或选择 **+ > Add package from tarball…**，然后选择本包的 `.tgz`。
 - 或将其添加到 `Packages/manifest.json`（相对路径从 `Packages` 文件夹开始）：
@@ -138,4 +138,5 @@ TextMesh Pro 的 Essential Resources。
   Define Symbols，或 `Assets/csc.rsp` 中的 `-define:XPTURN_FEEDBACK_TESTS`）；若包不在项目的 `Packages` 文件夹中，还需要把包
   列入 `Packages/manifest.json` 的 `testables`。在 PlayMode 运行之前，无论在编辑器还是播放器中，测试都会在 `Assets/` 下创建
   三个文件夹（`FeedbackTestMaterial`、`FeedbackLinkerAssets`、`FeedbackTestAnimator`），并把包中的一个测试场景加入构建列表；
-  运行结束时两者都会被移除。被强制终止的运行会留下它们，同一测试的下一次运行会将其移除。
+  运行结束时两者都会被移除。被强制终止的运行会留下它们，同一测试的下一次运行会将其移除。类别 `DevProject` 中的测试检查本包的
+  开发项目（安装了所有可选包）——在你的项目中运行时请排除该类别。
