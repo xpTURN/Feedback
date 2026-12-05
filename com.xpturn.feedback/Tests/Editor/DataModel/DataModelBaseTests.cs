@@ -60,7 +60,7 @@ namespace xpTURN.Feedback.Tests.Editor
             (typeof(TMPRevealUnit), "Character", 0), (typeof(TMPRevealUnit), "Word", 1), (typeof(TMPRevealUnit), "Line", 2),
             (typeof(TMPCharacterOrder), "Forward", 0), (typeof(TMPCharacterOrder), "Backward", 1),
             (typeof(TMPStaggerMode), "Share", 0), (typeof(TMPStaggerMode), "Interval", 1),
-            (typeof(TMPSpreadPattern), "Scatter", 0), (typeof(TMPSpreadPattern), "Alternate", 1),
+            (typeof(TMPSpreadPattern), "Scatter", 0), (typeof(TMPSpreadPattern), "Alternate", 1), (typeof(TMPSpreadPattern), "Step", 2),
             (typeof(TMPCountSource), "Field", 0), (typeof(TMPCountSource), "PlayValue", 1),
             (typeof(ScreenFadeShape), "Plain", 0), (typeof(ScreenFadeShape), "Wipe", 1), (typeof(ScreenFadeShape), "Iris", 2),
             (typeof(ScreenSide), "Left", 0), (typeof(ScreenSide), "Right", 1), (typeof(ScreenSide), "Bottom", 2), (typeof(ScreenSide), "Top", 3),

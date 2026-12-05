@@ -94,6 +94,11 @@ namespace xpTURN.Feedback
                 m_Shape.Seed = unchecked((uint)spread.m_Seed);
                 m_Shape.Ratio = spread.m_AlternateRatio;
                 m_Shape.DownRatio = spread.m_AlternateDownRatio >= 0f ? spread.m_AlternateDownRatio : spread.m_AlternateRatio;
+                m_Shape.PlaceBackward = spread.m_PlaceOrder == TMPCharacterOrder.Backward;
+                m_Shape.StepMove = spread.m_StepMove;
+                m_Shape.StepTurn = spread.m_StepTurn;
+                m_Shape.StepTurnLimit = spread.m_StepTurnLimit > 0f ? spread.m_StepTurnLimit : 0f;
+                m_Shape.Pitch = spread.m_Pitch > 0f ? spread.m_Pitch : 0f;
             }
             // a text never drawn has no mesh yet — a UGUI text under no canvas gets none at all
             if (text.textInfo == null || text.textInfo.characterCount == 0)

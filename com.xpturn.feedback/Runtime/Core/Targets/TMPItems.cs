@@ -207,15 +207,17 @@ namespace xpTURN.Feedback
 
     // how a Spread moves the characters — saved, add members at the end only. Scatter: each character in a direction and a
     // turn of the item's Seed. Alternate: the first character from the left down by Alternate Down Ratio (below 0, Alternate
-    // Ratio), the next up by Alternate Ratio
+    // Ratio), the next up by Alternate Ratio. Step: the character k places from its line's first by Place Order turned
+    // k × Step Turn degrees (cut to Step Turn Limit) and moved k × Step Move
     public enum TMPSpreadPattern
     {
         Scatter = 0,
         Alternate = 1,
+        Step = 2,
     }
 
-    // each character's offset — a wave (Oscillate) · a jitter (Wiggle) · a slide in (Tween) — in the character's size (its
-    // point size). The stagger spreads it over the characters
+    // each character's offset — a wave (Oscillate) · a jitter (Wiggle) · a slide in (Tween) — in character sizes (the font's
+    // ascender minus its descender at the character's point size). The stagger spreads it over the characters
     [FeedbackTarget("TMP/Character Offset", PreviewGrade.Full, Aliases = "wave jitter shake letters character fx", RequiresName = UGUINames.TMPText, Implementation = UGUINames.Assembly)]
     [Serializable]
     public sealed class TMPCharacterOffsetItem : TargetItem, ITMPCharacterStagger
@@ -372,11 +374,12 @@ namespace xpTURN.Feedback
         bool ITMPCharacterStagger.SkipSpaces => m_SkipSpaces;
     }
 
-    // each character moved X character sizes away and turned Y degrees about its centre, by Pattern — a burst (Tween To) ·
-    // a gather (Tween From)
+    // each character moved X character sizes away and turned Y degrees about its pivot, by Pattern — a burst (Tween To) ·
+    // a gather (Tween From). A Pitch sets each character's centre Pitch × X character sizes along its line from the line's
+    // first by Place Order, which stays where TMP put it
     [FeedbackTarget("TMP/Character Spread", PreviewGrade.Full, Aliases = "scatter burst letters character fx", RequiresName = UGUINames.TMPText, Implementation = UGUINames.Assembly)]
     [Serializable]
-    public sealed class TMPCharacterSpreadItem : TargetItem, ITMPCharacterStagger
+    public sealed class TMPCharacterSpreadItem : TargetItem, ITMPCharacterStagger, ITMPCharacterPivot
     {
         static readonly TargetTraits s_Traits = new TargetTraits(valueKind: ValueKind.Vector2, supportedMotions: MotionMask.Tween | MotionMask.Oscillate,
             category: FeedbackCategory.Motion, flashSensitive: false, applyMode: ApplyMode.Offset);
@@ -391,6 +394,12 @@ namespace xpTURN.Feedback
         [SerializeField] internal int m_Seed;
         [SerializeField] internal float m_AlternateRatio = 0.4f;
         [SerializeField] internal float m_AlternateDownRatio = -1f;
+        [SerializeField] internal Vector2 m_StepMove = new Vector2(0f, -0.1f);
+        [SerializeField] internal float m_StepTurn = 10f;
+        [SerializeField, Min(0f)] internal float m_StepTurnLimit;
+        [SerializeField] internal Vector2 m_Pivot = new Vector2(0.5f, 0.5f);
+        [SerializeField] internal TMPCharacterOrder m_PlaceOrder;
+        [SerializeField, Min(0f)] internal float m_Pitch;
 
         internal override TargetTraits Traits => s_Traits;
 
@@ -400,5 +409,6 @@ namespace xpTURN.Feedback
         float ITMPCharacterStagger.Interval => m_Interval;
         int ITMPCharacterStagger.Characters => m_Characters;
         bool ITMPCharacterStagger.SkipSpaces => m_SkipSpaces;
+        Vector2 ITMPCharacterPivot.Pivot => m_Pivot;
     }
 }

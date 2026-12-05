@@ -444,7 +444,7 @@ namespace xpTURN.Feedback.Tests.Editor
             ("TMPCharacterScaleXYItem", "m_Stagger m_Order m_StaggerMode m_Interval m_Characters m_SkipSpaces m_Pivot"),
             ("TMPCharacterRotationItem", "m_Stagger m_Order m_StaggerMode m_Interval m_Characters m_SkipSpaces m_Pivot"),
             ("TMPCharacterColorItem", "m_Stagger m_Order m_StaggerMode m_Interval m_Characters m_SkipSpaces"),
-            ("TMPCharacterSpreadItem", "m_Stagger m_Order m_StaggerMode m_Interval m_Characters m_SkipSpaces m_Pattern m_Seed m_AlternateRatio m_AlternateDownRatio"),
+            ("TMPCharacterSpreadItem", "m_Stagger m_Order m_StaggerMode m_Interval m_Characters m_SkipSpaces m_Pattern m_Seed m_AlternateRatio m_AlternateDownRatio m_StepMove m_StepTurn m_StepTurnLimit m_Pivot m_PlaceOrder m_Pitch"),
             ("ScreenFlashItem", "m_Color"),
             ("ScreenFadeItem", "m_Color m_Shape m_From m_Center"),
             ("FloatingTextItem", "m_Style m_Source m_Text m_Format m_Multiplier m_Offset m_Follow m_PoolSize"),

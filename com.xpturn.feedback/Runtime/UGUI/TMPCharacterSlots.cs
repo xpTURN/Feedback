@@ -26,6 +26,13 @@ namespace xpTURN.Feedback
         internal float DownRatio;
         // Skip Spaces: the characters are numbered and counted without the spaces, line breaks and others drawing nothing
         internal bool SkipSpaces;
+        // a spread's places along each line: counted from the line's last character (Place Order Backward), a step's move
+        // and turn per place (the turn cut to the limit — 0 none), the pitch between the centres (0 none)
+        internal bool PlaceBackward;
+        internal Vector2 StepMove;
+        internal float StepTurn;
+        internal float StepTurnLimit;
+        internal float Pitch;
 
         internal static TMPCharacterShape Centre => new TMPCharacterShape { Pivot = new Vector2(0.5f, 0.5f) };
     }
@@ -79,6 +86,33 @@ namespace xpTURN.Feedback
             internal bool Set;
         }
 
+        // a character's place along its line from the line's first and its distance from that first (each two neighbours'
+        // sizes' mean, summed) — among every character and among the counted ones
+        struct CharacterPlace
+        {
+            internal int All;
+            internal int Counted;
+            internal float AllDistance;
+            internal float CountedDistance;
+        }
+
+        // a line's places — how many, the last one's distance from the first, the first and the last character, the last
+        // one's size — among every character and among the counted ones; the counted character after, while they are built
+        struct LinePlaces
+        {
+            internal int All;
+            internal int Counted;
+            internal float AllDistance;
+            internal float CountedDistance;
+            internal float AllSize;
+            internal float CountedSize;
+            internal int FirstAll;
+            internal int LastAll;
+            internal int FirstCounted;
+            internal int LastCounted;
+            internal int Next;
+        }
+
         const int Channels = 7;
         // the linear channels' persisted values and kept ones — at most one term each beside the contributions
         const int LinearChannels = 4;
@@ -107,6 +141,17 @@ namespace xpTURN.Feedback
         int[] m_CharOrdinal = new int[0];
         int m_Characters;
         int m_Counted;
+        // each character's centre as TMP laid it out (a space's at its origin), its line and whether it is counted, the
+        // lines, and the text's direction
+        float[] m_CharCentre = new float[0];
+        int[] m_CharLine = new int[0];
+        bool[] m_CharCounted = new bool[0];
+        int m_Lines;
+        bool m_RightToLeft;
+        // a spread's places along the lines — built by the first write that reads them after a copy
+        CharacterPlace[] m_Places = new CharacterPlace[0];
+        LinePlaces[] m_LinePlaces = new LinePlaces[0];
+        bool m_HasPlaces;
         // the copy is TMP's mesh as it is now
         bool m_HasCopy;
         // the uploaded mesh holds our values
@@ -162,6 +207,9 @@ namespace xpTURN.Feedback
             Array.Resize(ref m_CharVertex, count);
             Array.Resize(ref m_CharSize, count);
             Array.Resize(ref m_CharOrdinal, count);
+            Array.Resize(ref m_CharCentre, count);
+            Array.Resize(ref m_CharLine, count);
+            Array.Resize(ref m_CharCounted, count);
         }
 
         void Room(int materials)
@@ -511,7 +559,7 @@ namespace xpTURN.Feedback
             m_Materials = materials;
             int count = info.characterCount;
             RoomForCharacters(count);
-            int counted = 0;
+            int counted = 0, lines = 0;
             for (int i = 0; i < count; i++)
             {
                 ref TMP_CharacterInfo ch = ref info.characterInfo[i];
@@ -519,14 +567,22 @@ namespace xpTURN.Feedback
                 m_CharVertex[i] = ch.isVisible ? ch.vertexIndex : -1;
                 m_CharMaterial[i] = ch.materialReferenceIndex;
                 m_CharSize[i] = ch.ascender - ch.descender;
+                m_CharCentre[i] = (ch.bottomLeft.x + ch.topRight.x) * 0.5f;
+                m_CharLine[i] = ch.lineNumber;
+                if (ch.lineNumber >= lines)
+                    lines = ch.lineNumber + 1;
                 m_CharOrdinal[i] = counted;
-                if (CharacterStagger.Counts(ch.character))
+                m_CharCounted[i] = CharacterStagger.Counts(ch.character);
+                if (m_CharCounted[i])
                     counted++;
             }
             for (int i = count - 1; i >= 0 && m_CharOrdinal[i] == counted; i--)
                 m_CharOrdinal[i] = counted - 1;
             m_Characters = count;
             m_Counted = counted;
+            m_Lines = lines;
+            m_RightToLeft = m_Text.isRightToLeftText;
+            m_HasPlaces = false;
             m_HasCopy = true;
         }
 
@@ -721,10 +777,10 @@ namespace xpTURN.Feedback
         }
 
         // the terms folded into one affine map of the character's plane, each about its point of the original quad, then the
-        // moves — the offset and the spreads' distances — in the character's size
+        // moves — the offset and the spreads' distances in the character's size, the pitches' in the text's units
         void WriteGeneral(Vector3[] src, Vector3[] dst, int v, int d, int i, int count, int terms, Vector2 offset, float size)
         {
-            float m00 = 1f, m01 = 0f, m10 = 0f, m11 = 1f, tx = 0f, ty = 0f;
+            float m00 = 1f, m01 = 0f, m10 = 0f, m11 = 1f, tx = 0f, ty = 0f, apart = 0f;
             for (int n = 0; n < terms; n++)
             {
                 int term = m_Terms[n];
@@ -771,8 +827,18 @@ namespace xpTURN.Feedback
                         break;
                     default:
                     {
-                        // a spread: the move now, the turn about the centre as a term
-                        pivot = new Vector2(0.5f, 0.5f);
+                        // a spread: the move now, the turn about its pivot as a term
+                        if (shape.Pitch > 0f)
+                            apart += Apart(i, in shape) * value.x;
+                        if (shape.Pattern == TMPSpreadPattern.Step)
+                        {
+                            int k = Place(i, in shape);
+                            float placed = k * value.x;
+                            offset.x += shape.StepMove.x * placed;
+                            offset.y += shape.StepMove.y * placed;
+                            Turn(value.x * CharacterSpread.StepTurn(k, shape.StepTurn, shape.StepTurnLimit), out a, out b, out c2, out d2);
+                            break;
+                        }
                         int j = shape.SkipSpaces && m_Counted > 0 ? m_CharOrdinal[i] : i;
                         if (shape.Pattern == TMPSpreadPattern.Alternate)
                         {
@@ -798,11 +864,97 @@ namespace xpTURN.Feedback
             }
             tx += offset.x * size;
             ty += offset.y * size;
+            if (apart != 0f)
+                tx += apart;
             for (int q = 0; q < 4; q++)
             {
                 Vector3 r = src[v + q];
                 dst[d + q] = new Vector3(m00 * r.x + m01 * r.y + tx, m10 * r.x + m11 * r.y + ty, r.z);
             }
+        }
+
+        // character i's place along its line from the line's first by Place Order — among the counted ones with Skip Spaces
+        // (every character on a line with none counted)
+        int Place(int i, in TMPCharacterShape shape)
+        {
+            if (!m_HasPlaces)
+                Places();
+            ref LinePlaces line = ref m_LinePlaces[m_CharLine[i]];
+            bool counted = shape.SkipSpaces && line.Counted > 0;
+            int k = counted ? m_Places[i].Counted : m_Places[i].All;
+            return shape.PlaceBackward ? (counted ? line.Counted : line.All) - 1 - k : k;
+        }
+
+        // a pitch's move of character i: to the centre of its line's first by Place Order, plus the pitch × its distance from
+        // that first along the text's direction
+        float Apart(int i, in TMPCharacterShape shape)
+        {
+            if (!m_HasPlaces)
+                Places();
+            ref LinePlaces line = ref m_LinePlaces[m_CharLine[i]];
+            bool counted = shape.SkipSpaces && line.Counted > 0;
+            float distance = counted ? m_Places[i].CountedDistance : m_Places[i].AllDistance;
+            int first = counted ? line.FirstCounted : line.FirstAll;
+            if (shape.PlaceBackward)
+            {
+                distance = (counted ? line.CountedDistance : line.AllDistance) - distance;
+                first = counted ? line.LastCounted : line.LastAll;
+            }
+            float pitch = shape.PlaceBackward == m_RightToLeft ? shape.Pitch : -shape.Pitch;
+            return m_CharCentre[first] + pitch * distance - m_CharCentre[i];
+        }
+
+        // the copy's places along its lines — one the count leaves out takes the next counted one's place in its line, the
+        // line's last one's after the last
+        void Places()
+        {
+            int count = m_Characters, lines = m_Lines;
+            if (m_Places.Length < count || m_LinePlaces.Length < lines)
+            {
+                m_Places = new CharacterPlace[m_CharLine.Length];
+                m_LinePlaces = new LinePlaces[m_CharLine.Length];
+            }
+            for (int l = 0; l < lines; l++)
+                m_LinePlaces[l] = new LinePlaces { FirstAll = -1, LastAll = -1, FirstCounted = -1, LastCounted = -1, Next = -1 };
+            for (int i = 0; i < count; i++)
+            {
+                ref LinePlaces line = ref m_LinePlaces[m_CharLine[i]];
+                ref CharacterPlace place = ref m_Places[i];
+                float size = m_CharSize[i];
+                place.All = line.All;
+                place.AllDistance = line.All == 0 ? 0f : line.AllDistance + (line.AllSize + size) * 0.5f;
+                if (line.All == 0)
+                    line.FirstAll = i;
+                line.All++;
+                line.AllDistance = place.AllDistance;
+                line.AllSize = size;
+                line.LastAll = i;
+                if (!m_CharCounted[i])
+                    continue;
+                place.Counted = line.Counted;
+                place.CountedDistance = line.Counted == 0 ? 0f : line.CountedDistance + (line.CountedSize + size) * 0.5f;
+                if (line.Counted == 0)
+                    line.FirstCounted = i;
+                line.Counted++;
+                line.CountedDistance = place.CountedDistance;
+                line.CountedSize = size;
+                line.LastCounted = i;
+            }
+            for (int i = count - 1; i >= 0; i--)
+            {
+                ref LinePlaces line = ref m_LinePlaces[m_CharLine[i]];
+                if (m_CharCounted[i])
+                {
+                    line.Next = i;
+                    continue;
+                }
+                int from = line.Next >= 0 ? line.Next : line.LastCounted;
+                if (from < 0)
+                    continue;
+                m_Places[i].Counted = m_Places[from].Counted;
+                m_Places[i].CountedDistance = m_Places[from].CountedDistance;
+            }
+            m_HasPlaces = true;
         }
 
         // degrees, counter-clockwise

@@ -37,5 +37,29 @@ namespace xpTURN.Feedback.Tests.Motion
             Assert.That(CharacterSpread.Alternate(2), Is.EqualTo(-1f));
             Assert.That(CharacterSpread.Alternate(7), Is.EqualTo(1f));
         }
+
+        // a Step's turn: place × turn, cut by its size to the limit · a limit of 0, below 0 or NaN cuts nothing · place 0
+        // turns 0 · the limit before any scale (the caller's X)
+        [TestCase(0, 16f, 32f, 0f)]
+        [TestCase(1, 16f, 32f, 16f)]
+        [TestCase(2, 16f, 32f, 32f)]
+        [TestCase(3, 16f, 32f, 32f)]
+        [TestCase(4, 16f, 0f, 64f)]
+        [TestCase(5, 20f, -1f, 100f)]
+        [TestCase(3, -20f, 30f, -30f)]
+        [TestCase(1, -20f, 30f, -20f)]
+        [TestCase(2, -15f, 30f, -30f)]
+        [TestCase(7, 0f, 30f, 0f)]
+        public void S9_TheStepsTurn(int place, float turn, float limit, float expected)
+        {
+            Assert.That(CharacterSpread.StepTurn(place, turn, limit), Is.EqualTo(expected));
+        }
+
+        [Test]
+        public void S9b_ANaNLimitCutsNothing()
+        {
+            Assert.That(CharacterSpread.StepTurn(4, 16f, float.NaN), Is.EqualTo(64f));
+            Assert.That(CharacterSpread.StepTurn(4, -16f, float.NaN), Is.EqualTo(-64f));
+        }
     }
 }

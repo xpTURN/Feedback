@@ -444,10 +444,16 @@ The keys an item has besides those above and its motion's parameters. A feedback
 |  | `Interval` | a number ≥ 0 | Interval (s) |
 |  | `Characters` | a whole number ≥ 1 | Characters (sets the length) |
 |  | `Skip Spaces` | true · false | — |
-|  | `Pattern` | Scatter · Alternate | — |
+|  | `Pattern` | Scatter · Alternate · Step | — |
 |  | `Seed` | a whole number | — |
 |  | `Alternate Ratio` | a number | — |
 |  | `Alternate Down Ratio` | a number | Alternate Down Ratio (below 0 = Alternate Ratio) |
+|  | `Step Move` | [x, y] | — |
+|  | `Step Turn` | a number | — |
+|  | `Step Turn Limit` | a number ≥ 0 | Step Turn Limit (0 = none) |
+|  | `Pivot` | [x, y] | — |
+|  | `Place Order` | Forward · Backward | — |
+|  | `Pitch` | a number ≥ 0 | Pitch (0 = off) |
 | `TMP/Count To` | `From` | a number | — |
 |  | `To` | a number | — |
 |  | `Format` | text | — |

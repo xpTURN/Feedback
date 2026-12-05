@@ -549,6 +549,9 @@ under it say what to know before you use the group.
   Interval, set the text to the final number before the play, or give it **Characters**: the play counts the characters
   the text shows when it starts.
 - `UI/Texture Offset` and `UI/Texture Scale` refuse a TMP text; `UI/Material` on one is taken but never drawn.
+- The Character feedbacks measure distances in **character sizes**: a character's size is its font's ascender minus its
+  descender at the character's point size — about 1.1 point sizes for LiberationSans. To enter a distance measured in
+  point sizes, divide it by the font asset's (Ascent Line − Descent Line) / Point Size.
 - **Stagger** spreads the Character feedbacks over the characters. Under a Tween it is a share of the item, and every
   character ends inside it; under Oscillate it is turns of the wave — an item shorter than one turn spreads over the item
   instead; Wiggle ignores it.
@@ -563,26 +566,37 @@ under it say what to know before you use the group.
 - **Skip Spaces** numbers and counts only the characters a text draws — not spaces, tabs, line breaks, zero-width spaces
   or soft hyphens — so `1 234` moves its digits as `1234` does and the first letter of a second line follows the last of
   the first by one **Interval**. Everything that numbers the characters follows it: the shares, an Interval's places and
-  count, **Order**, a Wiggle's own seeds and a Spread's pattern. A character a `TMP/Reveal` still hides counts, so a
-  reveal moves no number; a text of spaces only plays as if it were off.
-- **Pivot** is the point of each character's quad that `TMP/Character Scale`, `TMP/Character Scale XY` and
-  `TMP/Character Rotation` scale or turn it about: (0, 0) its bottom left, (1, 1) its top right, the centre by default,
+  count, **Order**, a Wiggle's own seeds, a Spread's pattern and its places along a line. A character a `TMP/Reveal`
+  still hides counts, so a reveal moves no number; a text of spaces only plays as if it were off.
+- **Pivot** is the point of each character's quad that `TMP/Character Scale`, `TMP/Character Scale XY`,
+  `TMP/Character Rotation` and `TMP/Character Spread` scale or turn it about: (0, 0) its bottom left, (1, 1) its top
+  right, the centre by default,
   and a point outside the quad works too. The quad is TMP's own, so an italic or `<rotate>` character's pivot leans with
   it; quads end at different heights (a g, a comma), so a bottom pivot lines up digits but not every character. Scale
   XY's X and Y are the text's axes.
 - Scales and turns on one character apply in the order they started, each about its own pivot: items that start in the
   same frame in the list's order, players in the order they were played, and an item's Delay counts from the item before
-  it (With Previous). Moves — Character Offset and a spread's distance — come after them, so a turn does not turn an
-  offset. A Tween's end keeps its pivot, a Spread's its shape, through the text's rebuilds; the next Tween on that
+  it (With Previous). Moves — Character Offset and a spread's moves and pitch — come after them, so a turn does not turn
+  an offset. A Tween's end keeps its pivot, a Spread's its shape, through the text's rebuilds; the next Tween on that
   channel starts from that value about its own pivot, so from another pivot the character moves when it starts.
 - `TMP/Character Color` multiplies each character's red, green and blue — the rich text's colours and the vertex
   gradient stay under it — rounded and capped at white, so a value above 1 brightens a coloured character; the alpha is
   `TMP/Character Alpha`'s. It rebuilds no mesh.
-- `TMP/Character Spread` moves each character X character sizes and turns it Y degrees about its centre. Scatter takes
+- `TMP/Character Spread` moves each character X character sizes and turns it Y degrees about its **Pivot**. Scatter takes
   each character's direction and the side it turns to from **Seed**, the same shape every play; Alternate moves the
   first character from the left down by X × **Alternate Down Ratio** (below 0, Alternate Ratio) and the next up by
-  X × **Alternate Ratio**, without turning. Its Tween gathers the
-  characters in by default; for a burst, a Tween To with a Fade.
+  X × **Alternate Ratio**, without turning. Step takes each character's place k along its line, counted from 0 at the
+  line's first character by **Place Order** — Forward from the text's first character, Backward from its last — and
+  turns it counter-clockwise by X × k × **Step Turn** degrees, k × Step Turn cut to **Step Turn Limit** first (0, no
+  limit), then moves it X × k × **Step Move**; Y is unused. Its Tween gathers the characters in by default; for a burst,
+  a Tween To with a Fade.
+- A Spread's **Pitch** (0, off) works with every pattern: on each line the first character by **Place Order** stays where
+  TMP put it, and every other character's centre is set X × Pitch character sizes from its neighbour's — two
+  neighbours of different sizes Pitch × their sizes' mean apart — along the text's direction, after the turns. In
+  right-to-left text the text's first character is on the right. Pitch is a share of X, so a Tween that ends at 0, the
+  default gather, ends without it. Places start again on each line, while the timing and Alternate's up and down run
+  over the whole text; give a Step or a Pitch **Skip Spaces**, or each space and line break takes a place too. A
+  character of size 0 — an overflow's ellipsis — sits half a pitch from the one before and takes no step move.
 - A Character Tween's end stays through the text's rebuilds. Character offsets of several items and players on one text
   add up; of two Tweens on one channel, the latest wins. A change in the character count moves the shares, and the cost
   grows with characters × effects.

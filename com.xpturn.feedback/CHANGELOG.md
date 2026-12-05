@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.7.0] - 2026-12-05
+
+Character Spread lays characters out in fixed shapes: a Step pattern turns and moves each character by its place
+along its line, a Pitch sets the spacing between characters for every pattern, and the Spread has a Place Order and a
+Pivot of its own. Requires Unity 6000.0.85f2 or later; no package dependencies.
+
+### Added
+- `TMP/Character Spread` **Step** pattern: the character k places from its line's first by **Place Order** turns
+  X × k × **Step Turn** degrees about its **Pivot**, cut to **Step Turn Limit** before X (0, no limit), and moves
+  X × k × **Step Move** after the turn.
+- `TMP/Character Spread` **Pitch**, for every pattern: on each line the first character by Place Order stays and every
+  other character's centre is set X × Pitch character sizes from its neighbour's, along the text's direction. 0, the
+  default and a Spread saved before, moves nothing.
+- `TMP/Character Spread` **Place Order** (Forward, the default, from the text's first character; Backward from its last)
+  for the Step's places and the Pitch, and **Pivot** for Scatter's and Step's turns — the centre by default, as before.
+
+### Fixed
+- The documentation says what a character size is — the font's ascender minus its descender at the character's point
+  size, about 1.1 point sizes for LiberationSans — and how to enter a distance measured in point sizes.
+
 ## [0.6.0] - 2026-12-04
 
 Character feedbacks that skip spaces and move alternate characters down by a ratio of their own, Progress Bar

@@ -122,12 +122,19 @@ namespace xpTURN.Feedback.Editor
                 case "m_Interval":
                 case "m_Characters":
                     return !(item is ITMPCharacterStagger interval) || interval.StaggerMode == TMPStaggerMode.Interval;
-                // a Spread's pattern reads its own: a scatter's seed, an alternation's ratio
+                // a Spread's pattern reads its own: a scatter's seed, an alternation's ratio, a step's move and turn — and a
+                // pivot for the patterns that turn
                 case "m_Seed":
                     return !(item is TMPCharacterSpreadItem scatter) || scatter.m_Pattern == TMPSpreadPattern.Scatter;
                 case "m_AlternateRatio":
                 case "m_AlternateDownRatio":
                     return !(item is TMPCharacterSpreadItem alternate) || alternate.m_Pattern == TMPSpreadPattern.Alternate;
+                case "m_StepMove":
+                case "m_StepTurn":
+                case "m_StepTurnLimit":
+                    return !(item is TMPCharacterSpreadItem stepped) || stepped.m_Pattern == TMPSpreadPattern.Step;
+                case "m_Pivot":
+                    return !(item is TMPCharacterSpreadItem turned) || turned.m_Pattern != TMPSpreadPattern.Alternate;
             }
             return true;
         }
@@ -217,6 +224,10 @@ namespace xpTURN.Feedback.Editor
                     return item is ITMPCharacterStagger ? "Characters (sets the length)" : null;
                 case "m_AlternateDownRatio":
                     return item is TMPCharacterSpreadItem ? "Alternate Down Ratio (below 0 = Alternate Ratio)" : null;
+                case "m_StepTurnLimit":
+                    return item is TMPCharacterSpreadItem ? "Step Turn Limit (0 = none)" : null;
+                case "m_Pitch":
+                    return item is TMPCharacterSpreadItem ? "Pitch (0 = off)" : null;
                 case "m_Offset":
                     return item is AnimatorStateItem ? "Start (s)" : item is RigidbodyExplosionItem ? "Offset (target's local)" : null;
                 case "m_Layer":
