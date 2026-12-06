@@ -247,6 +247,10 @@ namespace xpTURN.Feedback
                 m_CountSlot.To = m_PlayValue && context.HasValue ? context.Value : m_To;
         }
 
+        // an Update Interval reads the motion at the last whole interval since the item's start
+        protected override MotionEvaluator Shaped(MotionEvaluator evaluator)
+            => evaluator != null && MotionStep.TryMicros(m_Count.m_UpdateInterval, out long step) ? new SteppedEvaluator(evaluator, step) : evaluator;
+
         protected override Vector4 ToMotion(in float value) => Vector4.zero;
     }
 

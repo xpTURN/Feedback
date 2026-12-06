@@ -29,6 +29,8 @@ namespace xpTURN.Feedback.Editor
         internal ItemGraphModel Sum;
         internal Composition Composition;
         internal bool Toggle;
+        // the shown slot's value is a progress 0 ~ 1 — drawn as it is, like a toggle's state
+        internal bool Progress;
         internal int Dimension;
         internal bool Capped;
         internal float Cap;
@@ -367,6 +369,7 @@ namespace xpTURN.Feedback.Editor
                 model.PersistGroup |= Persists(items[listIndex]);
             LayerSlot slot = play.Find(model.Shown.Key);
             model.Toggle = slot is ToggleSlot;
+            model.Progress = slot.GraphProgress;
             model.Composition = slot.GraphComposition;
             model.Dimension = model.Toggle ? 1 : DimensionOf(slot);
             model.RandomLengths = !inputs.Free && HasRandomLengths(player, items, owner, inputs.Seed);
@@ -479,7 +482,7 @@ namespace xpTURN.Feedback.Editor
                 if (m_Places != null)
                     m_Places[n] = record >= 0 && play.Runtime.Record(record).Active ? play.Runtime.Position(record) : -1;
                 Vector4 v = slot.GraphValue;
-                Vector4 d = Form(Composition, Toggle, Dimension, in v, in start, ref last, out float size);
+                Vector4 d = Form(Composition, Toggle || Progress, Dimension, in v, in start, ref last, out float size);
                 if (slot.GraphLimit(out float cap) && cap > 0f && Dimension == 3)
                 {
                     Capped = true;
@@ -535,7 +538,7 @@ namespace xpTURN.Feedback.Editor
                     play.Scheduler.RunLateApply();
                 }
                 Vector4 v = slot.GraphValue;
-                Vector4 d = Form(Composition, Toggle, Dimension, in v, in start, ref last, out float size);
+                Vector4 d = Form(Composition, Toggle || Progress, Dimension, in v, in start, ref last, out float size);
                 if (slot.GraphLimit(out float cap) && cap > 0f && Dimension == 3)
                 {
                     Capped = true;
@@ -550,7 +553,7 @@ namespace xpTURN.Feedback.Editor
 
         ItemGraphModel Fill(float[] ticks, int dimension)
         {
-            ItemGraphModel m = ItemGraphModel.Filled(Columns, Math.Min(4, dimension), 0.0, Span, Toggle);
+            ItemGraphModel m = ItemGraphModel.Filled(Columns, Math.Min(4, dimension), 0.0, Span, Toggle || Progress);
             if (ticks == null)
                 return m;
             int n = Math.Min(TickCount, ticks.Length / 4);

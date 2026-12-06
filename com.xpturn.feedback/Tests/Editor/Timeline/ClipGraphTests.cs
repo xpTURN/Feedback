@@ -775,5 +775,57 @@ namespace xpTURN.Feedback.Tests.Editor
                 SessionState.EraseBool(key);
             }
         }
+
+        // a driven clip's progress slot (a sprite sheet's): its line is the progress 0 ~ 1 itself, not less the mark the slot
+        // reads before the play
+        [UnityTest]
+        public IEnumerator CL12_AProgressClip()
+        {
+            Fresh();
+            var made = new List<Object>();
+            var frames = new List<Sprite>();
+            for (int i = 0; i < 4; i++)
+            {
+                var t = new Texture2D(4, 4);
+                Sprite s = Sprite.Create(t, new Rect(0, 0, 4, 4), new Vector2(0.5f, 0.5f), 4f);
+                made.Add(t);
+                made.Add(s);
+                frames.Add(s);
+            }
+            TweenParams tp = TweenParams.Default;
+            tp.m_To = new Vector4(1f, 0f, 0f, 0f);
+            tp.m_Ease = Ease.Of(EaseType.Linear);
+            var item = new SpriteSheetItem { m_Target = Self, m_Frames = frames, m_Motion = new TweenMotion { m_Params = tp } };
+            item.m_Timing.m_Duration = 0.8f;
+            FeedbackPlayer box = Box("Box", new List<FeedbackItem> { item });
+            box.gameObject.AddComponent<SpriteRenderer>().sprite = frames[0];
+            PlayableDirector d = Director(out TimelineAsset asset);
+            TimelineClip clip = Track(d, asset, box, 0.0, 1.0);
+            Open(d);
+            string key = ClipGraphField.SwitchPrefix + clip.asset.GetEntityId();
+            try
+            {
+                ClipGraphField field = Inspect(clip);
+                yield return OpenGraph(field);
+                SlotGraphModel m = field.Model;
+                Assert.That(m, Is.Not.Null);
+                Assert.That(m.Refused, Is.Null);
+                float lowest = float.PositiveInfinity, highest = float.NegativeInfinity;
+                for (int n = 0; n < m.TickCount; n++)
+                {
+                    lowest = Math.Min(lowest, m.Ticks[n * 4]);
+                    highest = Math.Max(highest, m.Ticks[n * 4]);
+                }
+                Assert.That(lowest, Is.GreaterThanOrEqualTo(0f), "from 0");
+                Assert.That(highest, Is.EqualTo(1f).Within(1e-4f), "to 1 — a driven clip holds a microsecond before the end");
+                Assert.That(field.Notes.text, Does.Contain(SlotGraphField.ProgressText));
+            }
+            finally
+            {
+                SessionState.EraseBool(key);
+                foreach (Object o in made)
+                    Object.DestroyImmediate(o);
+            }
+        }
     }
 }

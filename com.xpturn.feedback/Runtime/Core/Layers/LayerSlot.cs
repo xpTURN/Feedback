@@ -70,6 +70,9 @@ namespace xpTURN.Feedback
 
         internal virtual Composition GraphComposition => Composition.Additive;
 
+        // a value the graph draws as it is — a progress 0 ~ 1, not a change from the start
+        internal virtual bool GraphProgress => false;
+
         internal virtual bool GraphLimit(out float limit)
         {
             limit = 0f;

@@ -87,7 +87,7 @@ namespace xpTURN.Feedback.Editor
         static Vector4 Formed(SlotGraphModel model, LayerSlot slot, in Vector4 start, ref Vector3 last)
         {
             Vector4 v = slot.GraphValue;
-            Vector4 d = SlotGraphModel.Form(model.Composition, model.Toggle, model.Dimension, in v, in start, ref last, out float size);
+            Vector4 d = SlotGraphModel.Form(model.Composition, model.Toggle || model.Progress, model.Dimension, in v, in start, ref last, out float size);
             if (model.Capped)
                 d.w = size;
             return d;

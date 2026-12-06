@@ -118,13 +118,16 @@ namespace xpTURN.Feedback
         // Prepare's and Describe's evaluator
         static MotionEvaluator EvaluatorFor(FeedbackMotion motion, TargetTraits traits) => MotionEvaluators.Create(motion, Dimension(traits.ValueKind));
 
+        // the evaluator as the item reads it, for Prepare and Describe alike — the motion's own unless a binding wraps it
+        protected virtual MotionEvaluator Shaped(MotionEvaluator evaluator) => evaluator;
+
         internal override void Describe(List<GraphChannel> into)
         {
             FeedbackMotion motion = m_Item.m_Motion;
             TargetTraits traits = m_Item.Traits;
             if (motion == null || !traits.Supports(motion.Kind))
                 return;
-            MotionEvaluator evaluator = EvaluatorFor(motion, traits);
+            MotionEvaluator evaluator = Shaped(EvaluatorFor(motion, traits));
             if (evaluator != null)
                 into.Add(new GraphChannel("", evaluator, DescribedSpace, unit: GraphUnit));
         }
@@ -212,7 +215,7 @@ namespace xpTURN.Feedback
                 return Refuse(null);
 #endif
             }
-            m_Evaluator = EvaluatorFor(motion, traits);
+            m_Evaluator = Shaped(EvaluatorFor(motion, traits));
             if (m_Evaluator == null)
                 return Refuse("an unknown motion");
             m_Write = m_Evaluator.Write;

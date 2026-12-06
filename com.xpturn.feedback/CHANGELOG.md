@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.9.0] - 2026-12-06
+
+Count To counts in steps of an Update Interval, rebuilding its text only when the shown number changes, and the Graph
+Preview draws a count, a reveal or a sprite sheet as its progress from 0 to 1. Requires Unity 6000.0.85f2 or later; no
+package dependencies.
+
+### Added
+- `TMP/Count To` takes an **Update Interval**: above 0 the text shows the count at the last whole interval since the
+  item's start — counted in microseconds on the item's own time — and To at its end, rebuilding only when the shown
+  number changes. 0, the default, counts every frame as before; items saved without it read 0. Preset JSON's key is
+  `Update Interval`.
+
+### Fixed
+- The Graph Preview drew a `TMP/Count To`, `TMP/Reveal`, `Renderer/Sprite Sheet` or `UI/Image Sprite Sheet` as a flat
+  line at the top of a ±1000000000 scale; it now draws the feedback's progress from 0 to 1.
+
 ## [0.8.1] - 2026-12-06
 
 Character Tweens that leave the side the play reached: their start when a Seek, a scrubbed preview or Timeline clip,

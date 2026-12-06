@@ -114,6 +114,18 @@ namespace xpTURN.Feedback
             return !m_HasFirst || now == m_First ? Original : Other;
         }
 
+        // the graph's value: the place, 0 for a mark
+        internal override Vector4 GraphValue
+        {
+            get
+            {
+                float v = ReadValue();
+                return new Vector4(v == Original || v == Other ? 0f : v, 0f, 0f, 0f);
+            }
+        }
+
+        internal override bool GraphProgress => true;
+
         protected override void Write(in float value)
         {
             Sprite now = m_Target.sprite;

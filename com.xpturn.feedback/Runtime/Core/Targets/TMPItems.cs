@@ -156,7 +156,9 @@ namespace xpTURN.Feedback
         PlayValue = 1,
     }
 
-    // a number counted from one value to another — a progress 0 ~ 1, formatted into the text (TMP's {0:00.00} form)
+    // a number counted from one value to another — a progress 0 ~ 1, formatted into the text (TMP's {0:00.00} form). With an
+    // Update Interval the text shows the count at the last whole interval since the item's start (counted in microseconds)
+    // and To at its end; 0 counts every frame
     [FeedbackTarget("TMP/Count To", PreviewGrade.Full, Aliases = "score counter number", RequiresName = UGUINames.TMPText, Implementation = UGUINames.Assembly)]
     [Serializable]
     public sealed class TMPCountToItem : TargetItem
@@ -168,6 +170,7 @@ namespace xpTURN.Feedback
         [SerializeField] internal double m_To = 100;
         [SerializeField] internal string m_Format = "{0:0}";
         [SerializeField] internal TMPCountSource m_ToSource;
+        [SerializeField, Min(0f)] internal float m_UpdateInterval;
 
         internal override TargetTraits Traits => s_Traits;
     }

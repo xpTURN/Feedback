@@ -458,6 +458,7 @@ The keys an item has besides those above and its motion's parameters. A feedback
 |  | `To` | a number | — |
 |  | `Format` | text | — |
 |  | `To Source` | Field · PlayValue | — |
+|  | `Update Interval` | a number ≥ 0 | Update Interval (s · 0 = every frame) |
 | `TMP/Reveal` | `Unit` | Character · Word · Line | — |
 | `TMP/Set Text` | `Text` | text | — |
 | `Time/Hit Stop` | `Freeze Duration` | a number | — |

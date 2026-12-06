@@ -548,6 +548,14 @@ under it say what to know before you use the group.
   plays at once on one Count To both count to the value of the one that started last. With a Character feedback's
   Interval, set the text to the final number before the play, or give it **Characters**: the play counts the characters
   the text shows when it starts.
+- `TMP/Count To` with an **Update Interval** above 0 shows the count at the last whole interval since the item's start,
+  and **To** at its end — a score that ticks every 0.05 s instead of every frame; 0 counts every frame. The interval
+  runs on the item's own time — its clock, Base Scale, a hit stop and the player's Speed move it as they move the count
+  — and a Seek, the inspector's preview or a Timeline clip shows the interval at or before the time. It counts in whole
+  microseconds, so 1/30 s is 33333 µs and its sixth step falls at 199998 µs, not at 0.2 s. An interval of the Duration
+  or more shows **From** until the end. A backward or turned play shows the last interval at or below where it is; an
+  extra run steps again from its own start, and a Tween's loops keep the item's steps, each showing the loop's value
+  there. A randomized Duration changes how many steps fit.
 - `UI/Texture Offset` and `UI/Texture Scale` refuse a TMP text; `UI/Material` on one is taken but never drawn.
 - The Character feedbacks measure distances in **character sizes**: a character's size is its font's ascender minus its
   descender at the character's point size — about 1.1 point sizes for LiberationSans. To enter a distance measured in

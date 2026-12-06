@@ -641,6 +641,18 @@ namespace xpTURN.Feedback
 
         protected override float Read() => m_Showing ? m_Place : Original;
 
+        // the graph's value: the progress, 0 for the mark
+        internal override Vector4 GraphValue
+        {
+            get
+            {
+                float v = ReadValue();
+                return new Vector4(v == Original ? 0f : v, 0f, 0f, 0f);
+            }
+        }
+
+        internal override bool GraphProgress => true;
+
         protected override void Write(in float value)
         {
             if (value == Original)
@@ -711,6 +723,18 @@ namespace xpTURN.Feedback
         internal override bool IsAlive => m_Target != null;
 
         protected override float Read() => m_Showing ? m_Place : Original;
+
+        // the graph's value: the progress, 0 for the mark
+        internal override Vector4 GraphValue
+        {
+            get
+            {
+                float v = ReadValue();
+                return new Vector4(v == Original ? 0f : v, 0f, 0f, 0f);
+            }
+        }
+
+        internal override bool GraphProgress => true;
 
         protected override void Write(in float value)
         {

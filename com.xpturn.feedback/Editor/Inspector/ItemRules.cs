@@ -222,6 +222,8 @@ namespace xpTURN.Feedback.Editor
                     return item is ITMPCharacterStagger ? "Interval (s)" : null;
                 case "m_Characters":
                     return item is ITMPCharacterStagger ? "Characters (sets the length)" : null;
+                case "m_UpdateInterval":
+                    return item is TMPCountToItem ? "Update Interval (s · 0 = every frame)" : null;
                 case "m_AlternateDownRatio":
                     return item is TMPCharacterSpreadItem ? "Alternate Down Ratio (below 0 = Alternate Ratio)" : null;
                 case "m_StepTurnLimit":

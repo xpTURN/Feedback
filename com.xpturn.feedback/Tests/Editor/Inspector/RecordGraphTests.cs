@@ -1327,5 +1327,99 @@ namespace xpTURN.Feedback.Tests.Editor
             Assert.That(loop.Graph.DotsChoice, Is.Null, "a Motion Driver has no record");
             SessionState.EraseBool(SlotGraphField.SwitchPrefix + p.GetEntityId());
         }
+
+        // ---- a progress slot (a sprite sheet's): the followed play's frames are the progress 0 ~ 1 on the line, another's
+        // sprite reads as 0 and differs, and a play after one that ended — the slot holds 1 — draws 0 ~ 1 again
+
+        FeedbackPlayer Sheet(string name, float duration, out SpriteRenderer renderer, out Sprite other)
+        {
+            GameObject go = Go(name);
+            renderer = go.AddComponent<SpriteRenderer>();
+            var frames = new List<Sprite>();
+            for (int i = 0; i < 5; i++)
+            {
+                var t = new Texture2D(4, 4);
+                m_Made.Add(t);
+                Sprite s = Sprite.Create(t, new Rect(0, 0, 4, 4), new Vector2(0.5f, 0.5f), 4f);
+                m_Made.Add(s);
+                frames.Add(s);
+            }
+            other = frames[4];
+            frames.RemoveAt(4);
+            renderer.sprite = frames[0];
+            TweenParams tp = TweenParams.Default;
+            tp.m_To = new Vector4(1f, 0f, 0f, 0f);
+            tp.m_Ease = Ease.Of(EaseType.Linear);
+            return Player(go, Timed(new SpriteSheetItem { m_Target = Self, m_Frames = frames, m_Motion = new TweenMotion { m_Params = tp } }, duration));
+        }
+
+        static float Lowest(RecordRing ring) => Enumerable.Range(0, ring.Count).Select(i => ring.Value(i).x).DefaultIfEmpty(0f).Min();
+
+        static float Highest(RecordRing ring) => Enumerable.Range(0, ring.Count).Select(i => ring.Value(i).x).DefaultIfEmpty(0f).Max();
+
+        [Test]
+        public void RG20_AProgressFollowed()
+        {
+            FeedbackPlayer p = Sheet("Sheet", 0.4f, out _, out _);
+            FeedbackScheduler s = Live();
+            Bind(p, s);
+            View v = Watch(p);
+            p.Play(PlayArgs.Default.WithSeed(5u));
+            v.Slot = Line(p, v.Follow, null, null, 0.6);
+            Assert.That(v.Slot.Refused, Is.Null);
+            for (int n = 0; n < 60; n++)
+                Frame(s, Dt);
+            Assert.That(v.Ring.Count, Is.GreaterThan(30));
+            Assert.That(Lowest(v.Ring), Is.GreaterThanOrEqualTo(0f), "the frames from 0");
+            Assert.That(Highest(v.Ring), Is.EqualTo(1f), "the end");
+            Assert.That(v.ComparedCount, Is.GreaterThan(5));
+            Assert.That(v.Ring.Differs, Is.False, FirstDifference(v.Ring, v.Slot));
+        }
+
+        [Test]
+        public void RG21_AnothersSpriteReadsZero()
+        {
+            FeedbackPlayer p = Sheet("Sheet", 0.4f, out SpriteRenderer renderer, out Sprite other);
+            FeedbackScheduler s = Live();
+            Bind(p, s);
+            View v = Watch(p);
+            p.Play(PlayArgs.Default.WithSeed(6u));
+            v.Slot = Line(p, v.Follow, null, null, 0.6);
+            for (int n = 0; n < 20; n++)
+                Frame(s, Dt);
+            Assert.That(v.Ring.Differs, Is.False, FirstDifference(v.Ring, v.Slot));
+            Frame(s, Dt, null, () => renderer.sprite = other);
+            Assert.That(v.Last.x, Is.EqualTo(0f), "another's sprite");
+            Assert.That(v.Ring.Differs, Is.True, "another writes the sheet");
+        }
+
+        [Test]
+        public void RG22_APlayAfterOneThatEnded()
+        {
+            FeedbackPlayer p = Sheet("Sheet", 0.3f, out _, out _);
+            FeedbackScheduler s = Live();
+            Bind(p, s);
+            View v = Watch(p);
+            p.Play(PlayArgs.Default.WithSeed(7u));
+            for (int n = 0; n < 60; n++)
+                Frame(s, Dt);
+            p.Play(PlayArgs.Default.WithSeed(8u));
+            Assert.That(v.Begins, Is.EqualTo(2));
+            v.Slot = Line(p, v.Follow, null, null, 0.6);
+            Assert.That(v.Slot.Refused, Is.Null);
+            float lowest = float.PositiveInfinity, highest = float.NegativeInfinity;
+            for (int n = 0; n < v.Slot.TickCount; n++)
+            {
+                lowest = Math.Min(lowest, v.Slot.Ticks[n * 4]);
+                highest = Math.Max(highest, v.Slot.Ticks[n * 4]);
+            }
+            Assert.That(lowest, Is.GreaterThanOrEqualTo(0f), "the line from 0");
+            Assert.That(highest, Is.EqualTo(1f), "the line to 1");
+            for (int n = 0; n < 60; n++)
+                Frame(s, Dt);
+            Assert.That(Lowest(v.Ring), Is.GreaterThanOrEqualTo(0f), "the frames from 0");
+            Assert.That(Highest(v.Ring), Is.EqualTo(1f), "the frames to 1");
+            Assert.That(v.Ring.Differs, Is.False, FirstDifference(v.Ring, v.Slot));
+        }
     }
 }

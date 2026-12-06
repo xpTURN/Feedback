@@ -1000,5 +1000,72 @@ namespace xpTURN.Feedback.Tests.Editor
 
         [Test, Category("DevProject")]
         public void SG13_DryOverEveryComboMaterials() => DryOverCombos(true, 64);
+
+        // ---- a progress slot (a sprite sheet's): its line is the progress 0 ~ 1 itself — not less a start the slot reads as
+        // a mark — on an axis from 0, and the mark it reads before the item starts draws as 0
+
+        GameObject Sheet(string name, float duration, float delay, out SpriteRenderer renderer)
+        {
+            GameObject go = Go(name);
+            renderer = go.AddComponent<SpriteRenderer>();
+            var frames = new List<Sprite>();
+            for (int i = 0; i < 4; i++)
+            {
+                var t = new Texture2D(4, 4);
+                m_Made.Add(t);
+                Sprite s = Sprite.Create(t, new Rect(0, 0, 4, 4), new Vector2(0.5f, 0.5f), 4f);
+                m_Made.Add(s);
+                frames.Add(s);
+            }
+            renderer.sprite = frames[0];
+            TweenParams tp = TweenParams.Default;
+            tp.m_To = new Vector4(1f, 0f, 0f, 0f);
+            tp.m_Ease = Ease.Of(EaseType.Linear);
+            var item = new SpriteSheetItem { m_Target = Self, m_Frames = frames, m_Motion = new TweenMotion { m_Params = tp } };
+            item.m_Timing.m_Duration = duration;
+            item.m_Timing.m_Delay = delay;
+            Player(go, item);
+            return go;
+        }
+
+        [Test]
+        public void SG22_AProgressIsDrawnAsItIs()
+        {
+            GameObject go = Sheet("Sheet", 0.5f, 0f, out _);
+            var p = go.GetComponent<FeedbackPlayer>();
+            SlotGraphModel m = Model(p, 1u, 120);
+            Assert.That(m.Refused, Is.Null);
+            Assert.That(m.Progress, Is.True, "a progress slot");
+            float worst = 0f;
+            for (int n = 0; n < m.TickCount; n++)
+                worst = Math.Max(worst, Math.Abs(Tick(m, n).x - Math.Min(1f, (n + 1) * Dt / 0.5f)));
+            Assert.That(worst, Is.LessThan(1e-4f), "each tick's progress — first " + Tick(m, 0).x + " · last " + Tick(m, m.TickCount - 1).x);
+            Assert.That(Tick(m, m.TickCount - 1).x, Is.EqualTo(1f), "the end");
+            Assert.That(m.Sum.Toggle, Is.True, "the axis from 0");
+            Assert.That(SlotGraphField.FormText(m), Is.EqualTo(SlotGraphField.ProgressText));
+        }
+
+        [Test]
+        public void SG23_TheMarkBeforeTheStartIsZero()
+        {
+            GameObject go = Sheet("Sheet", 0.25f, 0.25f, out _);
+            var p = go.GetComponent<FeedbackPlayer>();
+            SlotGraphModel m = Model(p, 1u, 120);
+            Assert.That(m.Refused, Is.Null);
+            int before = 0;
+            for (int n = 0; n < m.TickCount; n++)
+            {
+                float t = (n + 1) * Dt;
+                float x = Tick(m, n).x;
+                if (t < 0.24f)
+                {
+                    Assert.That(x, Is.EqualTo(0f), "the delay at " + t);
+                    before++;
+                }
+                else if (t > 0.26f)
+                    Assert.That(x, Is.EqualTo(Math.Min(1f, (t - 0.25f) / 0.25f)).Within(1e-3f), "the progress at " + t);
+            }
+            Assert.That(before, Is.GreaterThan(20));
+        }
     }
 }

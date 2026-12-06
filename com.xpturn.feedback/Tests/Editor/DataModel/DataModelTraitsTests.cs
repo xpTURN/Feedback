@@ -437,7 +437,7 @@ namespace xpTURN.Feedback.Tests.Editor
             ("TMPUnderlayOffsetItem", ""),
             ("TMPTextItem", "m_Text"),
             ("TMPRevealItem", "m_Unit"),
-            ("TMPCountToItem", "m_From m_To m_Format m_ToSource"),
+            ("TMPCountToItem", "m_From m_To m_Format m_ToSource m_UpdateInterval"),
             ("TMPCharacterOffsetItem", "m_Stagger m_Order m_StaggerMode m_Interval m_Characters m_SkipSpaces"),
             ("TMPCharacterScaleItem", "m_Stagger m_Order m_StaggerMode m_Interval m_Characters m_SkipSpaces m_Pivot"),
             ("TMPCharacterAlphaItem", "m_Stagger m_Order m_StaggerMode m_Interval m_Characters m_SkipSpaces"),

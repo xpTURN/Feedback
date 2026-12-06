@@ -437,11 +437,15 @@ namespace xpTURN.Feedback.Editor
             return choice;
         }
 
-        // what a slot graph's line is: a toggle's, a product's, a turn's, an offset's
+        internal const string ProgressText = "Progress 0 ~ 1 — not a change from the start";
+
+        // what a slot graph's line is: a toggle's, a progress's, a product's, a turn's, an offset's
         internal static string FormText(SlotGraphModel model)
         {
             if (model.Toggle)
                 return "On · off — the latest started wins";
+            if (model.Progress)
+                return ProgressText;
             if (model.Composition == Composition.Multiplicative)
                 return "× factor − 1 from the start";
             if (model.Composition == Composition.Rotation)

@@ -176,7 +176,8 @@ on, and it is off at first — off, it builds nothing. Open or on, they draw wha
 - The Graph Preview picks one property the list writes — an object's position, say — and draws the items on it as the
   game combines them, on the strip's time: the sum strong, each item alone faint, the item selected in the list strong.
   A camera shake's cap shows as its size and a dashed limit, a scale as a factor, and a rotation as angles, with a note
-  when the axes interact. A list that writes nothing it can draw shows a note only.
+  when the axes interact. A count, a reveal or a sprite sheet shows as its progress from 0 to 1. A list that writes
+  nothing it can draw shows a note only.
 - Press and drag on either graph to scrub the preview.
 
 ![A player's inspector from the timeline strip to the Graph Preview: the first item's own Graph open, and below Add Feedback the Graph Preview of the position the two items write, with a paused preview's frames as dots](images/graphs.png)
