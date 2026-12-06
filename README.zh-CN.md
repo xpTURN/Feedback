@@ -4,7 +4,7 @@
 
 > 本文档是英文 [README](README.md) 的翻译。如有出入，以英文版为准。
 
-<!-- english: e6fd37c6e9f5 -->
+<!-- english: eb2c8784f745 -->
 
 ![在 Damage Floaters 示例的假人上显示的伤害数字 — 以图像字体叠起的五次命中、判定文字、四散的元素颜色和递增计数的重击 — 在 Game 视图中播放](com.xpturn.feedback/Documentation~/images/hero.gif)
 
@@ -70,7 +70,7 @@ UniTask 2.5.11 和 Timeline 1.8.13（Unity 6000.6：其内置 Timeline 6.6.0）�
 ## 安装
 
 - 在 Package Manager 中选择 **+ > Add package from git URL…**，然后输入
-  `https://github.com/xpTURN/Feedback.git?path=/com.xpturn.feedback#v0.8.0`。
+  `https://github.com/xpTURN/Feedback.git?path=/com.xpturn.feedback#v0.8.1`。
 - 或选择 **+ > Add package from disk…**，然后选择 `com.xpturn.feedback` 文件夹中的 `package.json`。
 - 或选择 **+ > Add package from tarball…**，然后选择本包的 `.tgz`。
 - 或将其添加到 `Packages/manifest.json`（相对路径从 `Packages` 文件夹开始）：

@@ -5,8 +5,9 @@ namespace xpTURN.Feedback
 {
     // the Character items' binding — no value slot. A record's motion goes to the text's shared slot as a contribution
     // (its state, time and shape — a pivot, a spread's pattern); the slot evaluates each character where it writes. A Tween
-    // is Persist: it writes the channel's kept value — its start is the kept value when it begins, its end stays in the
-    // record's shape (Completed), Revert puts the start back, Restore the first value, each with its shape. A category
+    // is Persist: it writes the channel's kept value — its start is the kept value when it begins, the side the play
+    // reached stays in the record's shape (Completed · Complete — its end, its start when the play went back over it),
+    // Revert puts the start back, Restore the first value, each with its shape. A category
     // turned off keeps a Persist record from writing; its scale multiplies the offsets only (a Persist value takes none —
     // the framework's rule)
     internal sealed class TMPCharacterBinding : ItemBinding
@@ -36,7 +37,6 @@ namespace xpTURN.Feedback
         MotionState[] m_States;
         MotionTime[] m_Times;
         int[] m_Handles;
-        bool[] m_Reverse;
         TMPCharacterKept[] m_Starts;
         long[] m_Serials;
         bool[] m_HasStart;
@@ -118,7 +118,6 @@ namespace xpTURN.Feedback
             m_States = new MotionState[n];
             m_Times = new MotionTime[n];
             m_Handles = new int[n];
-            m_Reverse = new bool[n];
             m_Starts = new TMPCharacterKept[n];
             m_Serials = new long[n];
             m_HasStart = new bool[n];
@@ -198,7 +197,6 @@ namespace xpTURN.Feedback
                 }
                 start = now.Value;
             }
-            m_Reverse[record] = context.Reverse;
             uint seed = PlayMath.OccurrenceSeed(context.ItemSeed, context.Occurrence);
             m_Evaluator.Begin(ref m_States[record], start, new MotionBegin { Seed = seed, Intensity = context.Intensity, Endless = context.Endless });
             // the play's count, else the nominal one (a free play · a Motion Driver)
@@ -237,9 +235,9 @@ namespace xpTURN.Feedback
                 }
                 else if (h >= 0 && m_Gate.Scale(m_Category) > 0f)
                 {
-                    // Completed · Complete: the end · Hold · Aborted: the item's value where it stopped — one value for every character
-                    float t = reason == EndReason.Completed || reason == EndReason.Complete ? (m_Reverse[record] ? 0f : 1f) : m_Times[record].T;
-                    m_Slot.KeepEnd(h, At(record, t));
+                    // the item's value where it was last evaluated — one value for every character: Completed · Complete the side
+                    // the play reached (its end, its start when the play went back over it), Hold · Aborted where it stopped
+                    m_Slot.KeepEnd(h, At(record, m_Times[record].T));
                 }
             }
             if (h >= 0)

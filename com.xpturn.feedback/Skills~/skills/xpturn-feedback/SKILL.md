@@ -5,7 +5,7 @@ license: Apache-2.0
 compatibility: Unity 6000.0 or later with com.xpturn.feedback installed.
 metadata:
   package: com.xpturn.feedback
-  version: "0.8.0"
+  version: "0.8.1"
 ---
 
 # xpTURN.Feedback

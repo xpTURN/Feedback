@@ -607,6 +607,8 @@ under it say what to know before you use the group.
 - A Hold that stops a Character Tween before its end — `Stop`, or another play under **Restart** — leaves every
   character at the item's value at that moment: the stagger ends there, and the characters ahead and behind take that
   one value.
+- A Seek or a play turned around that takes a Character Tween back over its start leaves the Tween's start, as the
+  Tweens of other feedbacks do; stopping the turned play with **Complete** leaves it too.
 - After the text changes, `TMP/Reveal` is one frame behind; of two Reveals on one text, the later write wins.
 - Without TextMesh Pro's Essential Resources in the project, `TMP/Count To` and the Character feedbacks are refused
   when the player prepares.

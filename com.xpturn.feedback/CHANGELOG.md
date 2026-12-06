@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.8.1] - 2026-12-06
+
+Character Tweens that leave the side the play reached: their start when a Seek, a scrubbed preview or Timeline clip,
+or a play turned around takes them back over it. Requires Unity 6000.0.85f2 or later; no package dependencies.
+
+### Fixed
+- A Character Tween taken back over its start — a Seek back, the inspector's preview or a Timeline clip scrubbed back,
+  a play turned around, or the turned play stopped with Complete — leaves its start instead of its end, and one seeked
+  back into and on past its end again leaves its end instead of its start, as the Tweens of other feedbacks do. An
+  endless Character Tween stopped with Complete leaves the start it stayed at instead of its To.
+
 ## [0.8.0] - 2026-12-06
 
 Tweens chained on one channel of a Character feedback take each character over at its own turn, so a chain of keys
