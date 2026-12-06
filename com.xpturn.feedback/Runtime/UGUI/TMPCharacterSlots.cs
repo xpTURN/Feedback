@@ -48,10 +48,12 @@ namespace xpTURN.Feedback
     // one text's characters, shared by every Character item on the text. It keeps a copy of the original vertices and colours
     // (taken when TMP rebuilds the mesh — OnPreRenderText runs before the upload and before a reverse sort), each channel's
     // kept value (a Tween's end — one value for every character with its shape, the original at first) and the contributions
-    // of the running records. Each character is evaluated where the vertices are written — the LateApply
-    // (UpdateVertexData) and OnPreRenderText (TMP uploads) — with that mesh's characters. A character's scales and turns
-    // apply in the order they started, each about its point of the original quad, and its moves after them; a text with no
-    // XY scale, turn or spread and every scale about the centre is written the one-scale way
+    // of the running records. Of the Tweens running on a channel each character follows the latest started whose turn came
+    // to it, else the earliest started at its start. Each character is evaluated where the vertices are written — the
+    // LateApply (UpdateVertexData) and OnPreRenderText (TMP uploads) — with that mesh's characters. A character's scales and
+    // turns apply in the order they started — a channel's Tween the one the character follows — each about its point of the
+    // original quad, and its moves after them; a text with no XY scale, turn or spread and every scale about the centre is
+    // written the one-scale way
     [NotRecorded("the vertices are not serialized — the mesh is HideAndDontSave and TMP rebuilds it")]
     internal sealed class TMPCharacterSlot : LayerSlot
     {
@@ -127,6 +129,11 @@ namespace xpTURN.Feedback
         // a write's linear terms in start order — a contribution's index, or −1 − channel for a kept value
         int[] m_Terms = new int[LinearChannels];
         long[] m_TermOrders = new long[LinearChannels];
+        // a write's Tweens on each channel — the latest started, the earliest started (−1 none) and whether every character
+        // follows the latest
+        readonly int[] m_Latest = new int[Channels];
+        readonly int[] m_Earliest = new int[Channels];
+        readonly bool[] m_Uniform = new bool[Channels];
         // the copy in characterInfo's order (before a reverse sort)
         Vector3[][] m_Vertices = new Vector3[0][];
         Color32[][] m_Colors = new Color32[0][];
@@ -230,8 +237,9 @@ namespace xpTURN.Feedback
             Array.Resize(ref m_Colors[m], count);
         }
 
+        // a start order above 0 is the one the record had when it first began; 0 gives the next
         internal int Open(TMPCharacterChannel channel, MotionWrite write, MotionEvaluator evaluator, float stagger, bool backward, float frequency, bool ownSeeds,
-            in TMPCharacterShape shape, bool interval = false, float duration = 0f, float step = 0f, int count = 0, bool endless = false)
+            in TMPCharacterShape shape, bool interval = false, float duration = 0f, float step = 0f, int count = 0, bool endless = false, long order = 0)
         {
             int at = -1;
             for (int i = 0; i < m_Contributions.Length; i++)
@@ -263,12 +271,14 @@ namespace xpTURN.Feedback
                 Step = step,
                 Count = count,
                 Shape = shape,
-                Order = ++m_Orders,
+                Order = order > 0 ? order : ++m_Orders,
             };
             m_Live++;
             Wake();
             return at;
         }
+
+        internal long OrderOf(int handle) => m_Contributions[handle].Order;
 
         internal void Set(int handle, in MotionState state, in MotionTime time, float scale)
         {
@@ -606,20 +616,25 @@ namespace xpTURN.Feedback
         void Write(TMP_TextInfo info, bool sorted)
         {
             int count = m_Characters;
-            int persistOffset = Latest(TMPCharacterChannel.Offset), persistScale = Latest(TMPCharacterChannel.Scale), persistAlpha = Latest(TMPCharacterChannel.Alpha);
-            int persistColor = Latest(TMPCharacterChannel.Color);
+            Candidates(count);
+            int persistScale = m_Latest[(int)TMPCharacterChannel.Scale], persistColor = m_Latest[(int)TMPCharacterChannel.Color];
             bool general = General(persistScale);
-            int terms = general ? Terms(persistScale) : 0;
+            // a linear channel whose characters follow different Tweens folds each character's own terms
+            bool ownTerms = general && !(m_Uniform[(int)TMPCharacterChannel.Scale] && m_Uniform[(int)TMPCharacterChannel.ScaleXY] && m_Uniform[(int)TMPCharacterChannel.Rotation]
+                && m_Uniform[(int)TMPCharacterChannel.Spread]);
+            int terms = general && !ownTerms ? Terms(0, count) : 0;
             bool tinted = persistColor >= 0 || !IsOriginal(TMPCharacterChannel.Color, in m_Kept[(int)TMPCharacterChannel.Color].Value) || Offsets(TMPCharacterChannel.Color);
             for (int i = 0; i < count; i++)
             {
                 int m = m_CharMaterial[i], v = m_CharVertex[i];
                 if (v < 0 || m >= m_Materials || v + 3 >= m_VertexCounts[m])
                     continue;
+                int persistOffset = Follow(TMPCharacterChannel.Offset, i, count), persistAlpha = Follow(TMPCharacterChannel.Alpha, i, count);
+                int scaled = general ? -1 : Follow(TMPCharacterChannel.Scale, i, count), tinting = tinted ? Follow(TMPCharacterChannel.Color, i, count) : -1;
                 Vector2 offset = persistOffset >= 0 ? (Vector2)Persisted(persistOffset, i, count) : (Vector2)m_Kept[(int)TMPCharacterChannel.Offset].Value;
-                float scale = general ? 1f : persistScale >= 0 ? Persisted(persistScale, i, count).x : m_Kept[(int)TMPCharacterChannel.Scale].Value.x;
+                float scale = general ? 1f : scaled >= 0 ? Persisted(scaled, i, count).x : m_Kept[(int)TMPCharacterChannel.Scale].Value.x;
                 float alpha = persistAlpha >= 0 ? Persisted(persistAlpha, i, count).x : m_Kept[(int)TMPCharacterChannel.Alpha].Value.x;
-                Vector4 tint = tinted ? (persistColor >= 0 ? Persisted(persistColor, i, count) : m_Kept[(int)TMPCharacterChannel.Color].Value) : Vector4.one;
+                Vector4 tint = tinted ? (tinting >= 0 ? Persisted(tinting, i, count) : m_Kept[(int)TMPCharacterChannel.Color].Value) : Vector4.one;
                 for (int k = 0; k < m_Contributions.Length; k++)
                 {
                     ref Contribution c = ref m_Contributions[k];
@@ -662,7 +677,11 @@ namespace xpTURN.Feedback
                 int d = sorted ? m_VertexCounts[m] - 4 - v : v;
                 float size = m_CharSize[i];
                 if (general)
+                {
+                    if (ownTerms)
+                        terms = Terms(i, count);
                     WriteGeneral(src, dst, v, d, i, count, terms, offset, size);
+                }
                 else
                 {
                     Vector3 center = (src[v] + src[v + 2]) * 0.5f;
@@ -716,13 +735,21 @@ namespace xpTURN.Feedback
             {
                 if (ch == (int)TMPCharacterChannel.Color)
                     continue;
-                if (Latest((TMPCharacterChannel)ch) >= 0 || !IsOriginal((TMPCharacterChannel)ch, in m_Kept[ch].Value))
+                if (m_Latest[ch] >= 0 || !IsOriginal((TMPCharacterChannel)ch, in m_Kept[ch].Value))
                     return true;
             }
             if (persistScale >= 0)
             {
                 if (!Centred(in m_Contributions[persistScale].Shape.Pivot))
                     return true;
+                // characters following an earlier scale Tween — each Tween's pivot
+                if (!m_Uniform[(int)TMPCharacterChannel.Scale])
+                    for (int k = 0; k < m_Contributions.Length; k++)
+                    {
+                        ref Contribution c = ref m_Contributions[k];
+                        if (Candidate(ref c) && c.Channel == TMPCharacterChannel.Scale && !Centred(in c.Shape.Pivot))
+                            return true;
+                    }
             }
             else if (!IsOriginal(TMPCharacterChannel.Scale, in m_Kept[(int)TMPCharacterChannel.Scale].Value) && !Centred(in m_Kept[(int)TMPCharacterChannel.Scale].Shape.Pivot))
                 return true;
@@ -737,16 +764,17 @@ namespace xpTURN.Feedback
             return false;
         }
 
-        // the linear terms of this write in start order: each channel's persisted value (the latest Persist record, else a
-        // kept value that is not the original) and every running Offset contribution
-        int Terms(int persistScale)
+        // the linear terms of character i in start order: each channel's persisted value (the Tween the character follows,
+        // else a kept value that is not the original) and every running Offset contribution — the same for every character
+        // while each linear channel's characters follow one Tween
+        int Terms(int i, int count)
         {
             int n = 0;
             for (int ch = (int)TMPCharacterChannel.Scale; ch < Channels; ch++)
             {
                 if (!Linear((TMPCharacterChannel)ch))
                     continue;
-                int p = ch == (int)TMPCharacterChannel.Scale ? persistScale : Latest((TMPCharacterChannel)ch);
+                int p = Follow((TMPCharacterChannel)ch, i, count);
                 if (p >= 0)
                     n = AddTerm(n, p, m_Contributions[p].Order);
                 else if (!IsOriginal((TMPCharacterChannel)ch, in m_Kept[ch].Value))
@@ -979,21 +1007,83 @@ namespace xpTURN.Feedback
             return bottom + (top - bottom) * pivot.y;
         }
 
-        // the running Persist record that began last on the channel — written while its category is on
-        int Latest(TMPCharacterChannel channel)
+        // a running Persist record — written while its category is on
+        static bool Candidate(ref Contribution c) => c.Live && c.Set && c.Write == MotionWrite.Persist && c.Scale > 0f;
+
+        // each channel's running Tweens: the latest started, the earliest started, and whether every character follows the
+        // latest — it is the only one, or its turn came to every character
+        void Candidates(int count)
         {
+            for (int ch = 0; ch < Channels; ch++)
+            {
+                m_Latest[ch] = -1;
+                m_Earliest[ch] = -1;
+                m_Uniform[ch] = true;
+            }
+            for (int k = 0; k < m_Contributions.Length; k++)
+            {
+                ref Contribution c = ref m_Contributions[k];
+                if (!Candidate(ref c))
+                    continue;
+                int ch = (int)c.Channel;
+                if (m_Latest[ch] < 0)
+                {
+                    m_Latest[ch] = k;
+                    m_Earliest[ch] = k;
+                    continue;
+                }
+                m_Uniform[ch] = false;
+                if (c.Order > m_Contributions[m_Latest[ch]].Order)
+                    m_Latest[ch] = k;
+                if (c.Order < m_Contributions[m_Earliest[ch]].Order)
+                    m_Earliest[ch] = k;
+            }
+            for (int ch = 0; ch < Channels; ch++)
+                if (!m_Uniform[ch])
+                    m_Uniform[ch] = ReachedAll(ref m_Contributions[m_Latest[ch]], count);
+        }
+
+        // the Tween's turn came to its last place
+        bool ReachedAll(ref Contribution c, int count)
+        {
+            if (c.Shape.SkipSpaces && m_Counted > 0)
+                count = m_Counted;
+            if (c.Interval)
+                return CharacterStagger.IntervalReached(c.Time.Seconds, c.CharacterLag, CharacterStagger.IntervalIndex(c.Backward ? 0 : count - 1, count, c.Count, c.Backward));
+            return CharacterStagger.ShareReached(c.Time.T, c.Stagger, count > 1 ? 1f : 0f);
+        }
+
+        // the Tween character i follows on the channel (−1 none)
+        int Follow(TMPCharacterChannel channel, int i, int count)
+        {
+            int ch = (int)channel;
+            if (m_Uniform[ch])
+                return m_Latest[ch];
             int found = -1;
             long order = -1;
             for (int k = 0; k < m_Contributions.Length; k++)
             {
                 ref Contribution c = ref m_Contributions[k];
-                if (c.Live && c.Set && c.Write == MotionWrite.Persist && c.Channel == channel && c.Scale > 0f && c.Order > order)
+                if (Candidate(ref c) && c.Channel == channel && c.Order > order && Reached(ref c, i, count))
                 {
                     found = k;
                     order = c.Order;
                 }
             }
-            return found;
+            return found >= 0 ? found : m_Earliest[ch];
+        }
+
+        // character i's turn came on the Tween — numbered by its Skip Spaces
+        bool Reached(ref Contribution c, int i, int count)
+        {
+            if (c.Shape.SkipSpaces && m_Counted > 0)
+            {
+                i = m_CharOrdinal[i];
+                count = m_Counted;
+            }
+            if (c.Interval)
+                return CharacterStagger.IntervalReached(c.Time.Seconds, c.CharacterLag, CharacterStagger.IntervalIndex(i, count, c.Count, c.Backward));
+            return CharacterStagger.ShareReached(c.Time.T, c.Stagger, CharacterStagger.Share(i, count, c.Backward));
         }
 
         Vector4 Persisted(int k, int i, int count)

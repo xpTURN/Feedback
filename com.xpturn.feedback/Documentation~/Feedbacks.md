@@ -562,7 +562,8 @@ under it say what to know before you use the group.
   a text that is inactive or outside a canvas when it plays use **Characters** instead. Characters added during a play
   move with the last one, and its repeats keep the count it started with. Every motion runs on the
   character's own time, Wiggle too: a character waits at the motion's start before its turn and holds its end after — give
-  an Oscillate or a Wiggle a Fade Out to end at rest.
+  an Oscillate or a Wiggle a Fade Out to end at rest. Over an earlier Tween on the same channel, a character plays the
+  earlier one until its turn on the later comes.
 - **Skip Spaces** numbers and counts only the characters a text draws — not spaces, tabs, line breaks, zero-width spaces
   or soft hyphens — so `1 234` moves its digits as `1234` does and the first letter of a second line follows the last of
   the first by one **Interval**. Everything that numbers the characters follows it: the shares, an Interval's places and
@@ -576,7 +577,7 @@ under it say what to know before you use the group.
   XY's X and Y are the text's axes.
 - Scales and turns on one character apply in the order they started, each about its own pivot: items that start in the
   same frame in the list's order, players in the order they were played, and an item's Delay counts from the item before
-  it (With Previous). Moves — Character Offset and a spread's moves and pitch — come after them, so a turn does not turn
+  it (With Previous). On a channel of chained Tweens, the start of the Tween the character follows counts. Moves — Character Offset and a spread's moves and pitch — come after them, so a turn does not turn
   an offset. A Tween's end keeps its pivot, a Spread's its shape, through the text's rebuilds; the next Tween on that
   channel starts from that value about its own pivot, so from another pivot the character moves when it starts.
 - `TMP/Character Color` multiplies each character's red, green and blue — the rich text's colours and the vertex
@@ -598,8 +599,11 @@ under it say what to know before you use the group.
   over the whole text; give a Step or a Pitch **Skip Spaces**, or each space and line break takes a place too. A
   character of size 0 — an overflow's ellipsis — sits half a pitch from the one before and takes no step move.
 - A Character Tween's end stays through the text's rebuilds. Character offsets of several items and players on one text
-  add up; of two Tweens on one channel, the latest wins. A change in the character count moves the shares, and the cost
-  grows with characters × effects.
+  add up. Of the Tweens running on one channel, each character follows the latest started whose turn has come to it —
+  its Stagger share or Interval place — and waits at the start of the earliest started while none has; without a
+  stagger the latest wins. Chain a channel's keys as From To Tweens, each From set to the key before: a To starts from
+  the channel's value when it starts, the value before the chain while the earlier Tween runs. A change in the character
+  count moves the shares, and the cost grows with characters × effects.
 - A Hold that stops a Character Tween before its end — `Stop`, or another play under **Restart** — leaves every
   character at the item's value at that moment: the stagger ends there, and the characters ahead and behind take that
   one value.

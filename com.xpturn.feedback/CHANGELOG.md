@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.8.0] - 2026-12-06
+
+Tweens chained on one channel of a Character feedback take each character over at its own turn, so a chain of keys
+plays key after key on every character, and a Character feedback seeked back keeps the start order it played forward
+in. Requires Unity 6000.0.85f2 or later; no package dependencies.
+
+### Changed
+- Tweens chained on one channel of a text's Character feedbacks hand each character over at its own turn: of the
+  Tweens running on the channel, a character follows the latest started whose turn — its Stagger share or Interval
+  place — has come, and waits at the start of the earliest started while none has. A chain of keys (alpha 0 → 0.5 → 1
+  as two Tweens) plays key after key on every character, where the later Tween held the characters before its turn at
+  its start. Tweens of no stagger, and a later Tween whose turn came to every character, win as before; scales and turns
+  fold in the start order of the Tween each character follows.
+
+### Fixed
+- A Character feedback seeked back over its end — the inspector's preview or a Timeline clip scrubbed back — begins
+  again in its first start order, so its Tweens, scales and turns stack as they did playing forward.
+
 ## [0.7.0] - 2026-12-05
 
 Character Spread lays characters out in fixed shapes: a Step pattern turns and moves each character by its place

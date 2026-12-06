@@ -40,6 +40,11 @@ namespace xpTURN.Feedback
         TMPCharacterKept[] m_Starts;
         long[] m_Serials;
         bool[] m_HasStart;
+        // each record's start order in its play and occurrence — a record begun again in them (a seek back over its end) keeps
+        // it
+        long[] m_Orders;
+        long[] m_OrderSerials;
+        long[] m_OrderOccurrences;
         TMPCharacterKept m_First;
         bool m_HasFirst;
 
@@ -117,6 +122,9 @@ namespace xpTURN.Feedback
             m_Starts = new TMPCharacterKept[n];
             m_Serials = new long[n];
             m_HasStart = new bool[n];
+            m_Orders = new long[n];
+            m_OrderSerials = new long[n];
+            m_OrderOccurrences = new long[n];
             for (int i = 0; i < n; i++)
                 m_Handles[i] = -1;
             return true;
@@ -195,8 +203,15 @@ namespace xpTURN.Feedback
             m_Evaluator.Begin(ref m_States[record], start, new MotionBegin { Seed = seed, Intensity = context.Intensity, Endless = context.Endless });
             // the play's count, else the nominal one (a free play · a Motion Driver)
             int count = context.Count > 0 ? context.Count : m_Characters;
+            bool again = m_Orders[record] > 0 && m_OrderSerials[record] == context.Serial && m_OrderOccurrences[record] == context.Occurrence;
             m_Handles[record] = m_Slot.Open(m_Channel, m_Write, m_Evaluator, m_Stagger, m_Backward, m_Frequency, m_OwnSeeds, in m_Shape,
-                m_Interval, m_Duration, m_IntervalSeconds, count, context.Endless);
+                m_Interval, m_Duration, m_IntervalSeconds, count, context.Endless, again ? m_Orders[record] : 0);
+            if (!again)
+            {
+                m_Orders[record] = m_Slot.OrderOf(m_Handles[record]);
+                m_OrderSerials[record] = context.Serial;
+                m_OrderOccurrences[record] = context.Occurrence;
+            }
         }
 
         internal override void Evaluate(int record, in MotionTime time)

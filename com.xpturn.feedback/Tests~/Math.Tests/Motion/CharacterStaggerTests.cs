@@ -195,6 +195,68 @@ namespace xpTURN.Feedback.Tests.Motion
             Assert.That(t3, Is.EqualTo(0.5f).Within(1e-6f), "and runs twice the duration");
         }
 
+        // ---- a character's turn on a record: its time on the record reached 0 — the Interval's seconds less its place's lag,
+        // the Share's T less its window's start; the first place has it from the start, a stagger of 0 (or NaN) gives it to
+        // every character at once
+
+        [Test]
+        public void S9_TheIntervalTurn()
+        {
+            Assert.That(CharacterStagger.IntervalReached(0.0, 0.125, 0), Is.True, "the first at the start");
+            Assert.That(CharacterStagger.IntervalReached(0.0, double.PositiveInfinity, 0), Is.True, "the first whatever the lag");
+            Assert.That(CharacterStagger.IntervalReached(0.25, 0.125, 2), Is.True, "at its turn exactly");
+            Assert.That(CharacterStagger.IntervalReached(0.25 - 1e-9, 0.125, 2), Is.False, "just before its turn");
+            Assert.That(CharacterStagger.IntervalReached(0.0, 0.0, 6), Is.True, "no interval — every character at once");
+            Assert.That(CharacterStagger.IntervalReached(double.NaN, 0.125, 1), Is.False, "NaN seconds wait");
+            Assert.That(CharacterStagger.IntervalReached(0.375, 0.125, CharacterStagger.IntervalIndex(6, 7, 4, false)), Is.True,
+                "grown past the play's count — the last place's turn");
+            Assert.That(CharacterStagger.IntervalReached(0.375 - 1e-9, 0.125, CharacterStagger.IntervalIndex(6, 7, 4, false)), Is.False);
+            Assert.That(CharacterStagger.IntervalReached(0.0, 0.125, CharacterStagger.IntervalIndex(4, 5, 5, true)), Is.True, "backward: the last is first");
+            Assert.That(CharacterStagger.IntervalReached(0.375, 0.125, CharacterStagger.IntervalIndex(0, 5, 5, true)), Is.False, "backward: the first is last");
+            // the turn is where the character's time leaves its start — a length of 0 jumps to its end there, an item without an
+            // end starts its seconds there
+            for (int k = 0; k < 6; k++)
+                for (int n = 0; n <= 80; n++)
+                {
+                    double seconds = n / 80.0 * 0.75;
+                    bool reached = CharacterStagger.IntervalReached(seconds, 0.1, k);
+                    CharacterStagger.IntervalTime(seconds, k == 0 ? 0.0 : k * 0.1, 0.0, out double _, out float jumped);
+                    Assert.That(reached, Is.EqualTo(jumped == 1f), $"{k} at {seconds} — a length of 0");
+                    CharacterStagger.IntervalTime(seconds, k == 0 ? 0.0 : k * 0.1, double.PositiveInfinity, out double endless, out float _);
+                    if (endless > 0.0)
+                        Assert.That(reached, Is.True, $"{k} at {seconds} — no end");
+                }
+        }
+
+        [Test]
+        public void S10_TheShareTurn()
+        {
+            Assert.That(CharacterStagger.ShareReached(0f, 0.5f, 0f), Is.True, "the first at the start");
+            Assert.That(CharacterStagger.ShareReached(0.25f, 0.5f, 0.5f), Is.True, "at its window's start");
+            Assert.That(CharacterStagger.ShareReached(0.2499f, 0.5f, 0.5f), Is.False, "just before it");
+            Assert.That(CharacterStagger.ShareReached(0.5f, 0.5f, 1f), Is.True, "the last at s");
+            Assert.That(CharacterStagger.ShareReached(0.4999f, 0.5f, 1f), Is.False);
+            Assert.That(CharacterStagger.ShareReached(0.97f, 1f, 1f), Is.True, "a stagger past 0.95 is cut — the last at 0.95");
+            Assert.That(CharacterStagger.ShareReached(0.94f, 1f, 1f), Is.False);
+            Assert.That(CharacterStagger.ShareReached(0f, 0f, 1f), Is.True, "no stagger — every character at once");
+            Assert.That(CharacterStagger.ShareReached(0f, -0.5f, 1f), Is.True, "a negative stagger is none");
+            Assert.That(CharacterStagger.ShareReached(0f, float.NaN, 1f), Is.True, "NaN is no stagger");
+            Assert.That(CharacterStagger.ShareReached(0.25f, 0.5f, CharacterStagger.Share(4, 5, true)), Is.True, "backward: the last is first");
+            Assert.That(CharacterStagger.ShareReached(0.25f, 0.5f, CharacterStagger.Share(0, 5, true)), Is.False, "backward: the first is last");
+            // the turn is where the character's window leaves 0
+            foreach (float s in new[] { 0.25f, 0.5f, 0.95f, 1f })
+                for (int k = 0; k <= 8; k++)
+                    for (int n = 0; n <= 100; n++)
+                    {
+                        float share = k / 8f, t = n / 100f;
+                        bool reached = CharacterStagger.ShareReached(t, s, share);
+                        if (CharacterStagger.Window(t, s, share) > 0f)
+                            Assert.That(reached, Is.True, $"s {s} · share {share} · T {t} moves");
+                        if (!reached)
+                            Assert.That(CharacterStagger.Window(t, s, share), Is.EqualTo(0f), $"s {s} · share {share} · T {t} waits at its start");
+                    }
+        }
+
         // ---- Skip Spaces counts a character a text draws: not a space (a no-break or an en space too), a tab, a line break,
         // a control character (the overflow's end mark), a zero-width space or a soft hyphen · a letter, a digit, a sprite's
         // private-use code, the missing-glyph square and a word joiner count

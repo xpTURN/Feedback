@@ -110,5 +110,19 @@ namespace xpTURN.Feedback
             characterSeconds = s;
             characterT = (float)(s / length);
         }
+
+        // ---- a character's turn on a Tween: its time there reached 0 — the Interval's seconds less its place's lag, the
+        // window's T less s · k. Before it the character waits at the Tween's start; the first place has it from the start, a
+        // stagger of 0 (or NaN) gives it to every character at once
+
+        internal static bool IntervalReached(double seconds, double lag, int index) => index <= 0 || seconds - index * lag >= 0.0;
+
+        internal static bool ShareReached(float t, float stagger, float share)
+        {
+            if (!(stagger > 0f))
+                return true;
+            float s = stagger > MaxStagger ? MaxStagger : stagger;
+            return t >= s * share;
+        }
     }
 }
